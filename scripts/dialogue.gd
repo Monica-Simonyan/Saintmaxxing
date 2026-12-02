@@ -60,6 +60,11 @@ var _bubble: Control
 var _choices_bubble: TextureRect
 var _scene_overlay: TextureRect
 var _start_layers: Array[TextureRect] = []
+var _pulse_layer: TextureRect
+var _pulse_image: Image
+var _pulse_tween: Tween
+var _sparkles: CPUParticles2D
+var _sparkle_run: int = 0
 var _bubble_text: RichTextLabel
 var _unicorn: TextureRect
 var _hint_badge: HintBadge
@@ -98,6 +103,11 @@ func _build_ui(data: Dictionary) -> void:
 	# Optional transparent layers stacked over the background during the conversation.
 	for layer_path in data.get("start_layers", []):
 		var layer := _make_layer(load(layer_path) as Texture2D)
+		layer.set_meta("path", layer_path)
+		layer.set_meta("persistent", layer_path in data.get("persistent_layers", []))
+		if layer_path in data.get("pulse_layers", []):
+			_pulse_layer = layer
+			_pulse_image = (layer.texture as Texture2D).get_image()
 		add_child(layer)
 		_start_layers.append(layer)
 
@@ -244,6 +254,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_select_choice(index)
 
 
+## Swaps the art of the character's `expression_layer` to the node's `expression`, or back to the base art.
+func _apply_expression(node_data: Dictionary) -> void:
+	var data: Dictionary = GameState.get_character(GameState.selected_character_id)
+	var base_path: String = data.get("expression_layer", "")
+	if base_path.is_empty():
+		return
+	for layer in _start_layers:
+		if layer.get_meta("path") == base_path:
+			layer.texture = load(node_data.get("expression", base_path)) as Texture2D
+
+
 func show_dialogue_node(node_key: String) -> void:
 	if not _dialogue_nodes.has(node_key):
 		_leave_conversation()
@@ -251,6 +272,7 @@ func show_dialogue_node(node_key: String) -> void:
 
 	var node_data: Dictionary = _dialogue_nodes[node_key]
 	_current_node = node_data
+	_apply_expression(node_data)
 	if not node_data.get("choices", []).is_empty():
 		GameState.dialogue_progress[GameState.selected_character_id] = node_key
 	else:
@@ -486,7 +508,7 @@ func _play_scene_change(node_data: Dictionary) -> void:
 		_background.texture = load(scene_path) as Texture2D
 		_scene_overlay.visible = false
 	for layer in _start_layers:
-		layer.visible = false
+		layer.visible = layer.get_meta("persistent", false)
 	_background.mouse_filter = Control.MOUSE_FILTER_STOP
 	for node in [_bubble, _choices_bubble, _unicorn, _hint_badge]:
 		node.visible = false
@@ -531,8 +553,73 @@ func _add_sparkles() -> void:
 
 
 func _on_background_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_try_pulse(event.position)
 	if _scene_only and event is InputEventMouseButton and event.pressed:
 		_leave_conversation()
+
+
+## Pulsates the clickable layer for 3 seconds when its opaque pixels are clicked.
+func _try_pulse(pos: Vector2) -> void:
+	if _pulse_layer == null or not _pulse_layer.visible or _pulse_image == null:
+		return
+	var local := pos - _pulse_layer.global_position
+	var scale_f := maxf(_pulse_layer.size.x / _pulse_image.get_width(), _pulse_layer.size.y / _pulse_image.get_height())
+	var offset := (_pulse_layer.size - _pulse_image.get_size() * scale_f) / 2.0
+	var px := Vector2i((local - offset) / scale_f)
+	if px.x < 0 or px.y < 0 or px.x >= _pulse_image.get_width() or px.y >= _pulse_image.get_height():
+		return
+	if _pulse_image.get_pixelv(px).a < 0.1:
+		return
+	var bounds := _pulse_image.get_used_rect()
+	_pulse_layer.pivot_offset = (Vector2(bounds.get_center()) * scale_f) + offset
+	if _pulse_tween:
+		_pulse_tween.kill()
+	_pulse_tween = create_tween()
+	_pulse_tween.tween_method(func(t: float) -> void:
+		var k := 1.0 + 0.08 * sin(t * TAU * 3.0)
+		_pulse_layer.scale = Vector2(k, k), 0.0, 1.0, 3.0)
+	_pulse_tween.tween_callback(func() -> void: _pulse_layer.scale = Vector2.ONE)
+	_emit_sparkles(_pulse_layer.global_position + _pulse_layer.pivot_offset, bounds.size * scale_f)
+
+
+## A few soft golden sparkles drifting off the cat while it pulses.
+func _emit_sparkles(center: Vector2, extent: Vector2) -> void:
+	if _sparkles == null:
+		var tex := GradientTexture2D.new()
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(0.5, 0.0)
+		tex.width = 16
+		tex.height = 16
+		var grad := Gradient.new()
+		grad.colors = PackedColorArray([Color(1, 0.95, 0.6, 1), Color(1, 0.85, 0.4, 0)])
+		tex.gradient = grad
+		_sparkles = CPUParticles2D.new()
+		_sparkles.texture = tex
+		_sparkles.amount = 10
+		_sparkles.lifetime = 1.2
+		_sparkles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		_sparkles.direction = Vector2.UP
+		_sparkles.spread = 70.0
+		_sparkles.gravity = Vector2.ZERO
+		_sparkles.initial_velocity_min = 25.0
+		_sparkles.initial_velocity_max = 60.0
+		_sparkles.scale_amount_min = 0.9
+		_sparkles.scale_amount_max = 1.8
+		var fade := Gradient.new()
+		fade.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+		_sparkles.color_ramp = fade
+		add_child(_sparkles)
+	_sparkles.position = center
+	_sparkles.emission_rect_extents = extent * 0.4
+	_sparkles.emitting = false
+	_sparkles.emitting = true
+	_sparkle_run += 1
+	var run := _sparkle_run
+	get_tree().create_timer(3.0).timeout.connect(func() -> void:
+		if run == _sparkle_run:
+			_sparkles.emitting = false)
 
 
 func _leave_conversation() -> void:

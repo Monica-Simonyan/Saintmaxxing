@@ -15,10 +15,10 @@ const SACK_SPEED: float = 650.0
 const SACK_BOTTOM_MARGIN: float = 10.0
 const SPAWN_Y: float = -COIN_SIZE  # coins enter from above the screen
 const INTRO_FONT_SIZE: int = 40
-const TOTAL_COINS: int = 30
+const TOTAL_COINS: int = 45
 const MAX_MISSES: int = 3
-const SPAWN_GAP_MIN: float = 1.0
-const SPAWN_GAP_MAX: float = 2.2
+const SPAWN_GAP_MIN: float = 0.6
+const SPAWN_GAP_MAX: float = 1.4
 const FALL_TIME_MIN: float = 1.6  # seconds a coin needs to cross the whole screen
 const FALL_TIME_MAX: float = 4.0
 # Some coins fall slowly, then speed up part-way down.

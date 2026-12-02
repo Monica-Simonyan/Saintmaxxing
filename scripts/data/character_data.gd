@@ -17,7 +17,9 @@ const ALL: Dictionary = {
 		},
 		"start_node": "start",
 		"start_scene": "res://assets/characters/priest/priest_church.png",
-		"start_layers": ["res://assets/characters/priest/priest_hungry.png"],
+		"start_layers": ["res://assets/characters/priest/priest.png", "res://assets/characters/priest/priest_hungry.png"],
+		"expression_layer": "res://assets/characters/priest/priest.png",  # nodes with "expression" swap this layer's art
+		"persistent_layers": ["res://assets/characters/priest/priest.png"],  # layers that stay on screen in the ending scenes
 		"outcome_overlays": {"converted": "res://assets/map/church_good.png", "spared": "res://assets/map/church_bad.png"},  # map art once the conversation ends
 		"outcome_on_top": true,
 		"bubble_texture": "res://assets/characters/priest/priest_bubble.png",
@@ -58,6 +60,7 @@ const ALL: Dictionary = {
 			},
 			"n13": {
 				"text": "priest.n13",
+				"expression": "res://assets/characters/priest/priest_scared.png",  # afraid of God
 				"choices": [{"label": "priest.n13.choice-1", "next": "n19"}],
 			},
 			"n14": {
@@ -74,6 +77,7 @@ const ALL: Dictionary = {
 			},
 			"n23": {
 				"text": "priest.n23",
+				"expression": "res://assets/characters/priest/priest_scared.png",
 				"choices": [{"label": "ui.continue", "next": "e6"}],
 			},
 			"e1": {
@@ -108,7 +112,9 @@ const ALL: Dictionary = {
 		},
 		"start_node": "start",
 		"start_scene": "res://assets/characters/witch/witch_room.png",
-		"start_layers": ["res://assets/characters/witch/witch_start.png"],
+		"start_layers": ["res://assets/characters/witch/witch_start.png", "res://assets/characters/witch/witch_cat.png"],
+		"expression_layer": "res://assets/characters/witch/witch_start.png",
+		"pulse_layers": ["res://assets/characters/witch/witch_cat.png"],
 		"outcome_overlays": {"converted": "res://assets/map/hut_good.png", "spared": "res://assets/map/hut_bad.png"},
 		"bubble_texture": "res://assets/characters/witch/witch_bubble.png",
 		"bubble_region": Rect2(0, 0, 915, 322),
@@ -139,6 +145,7 @@ const ALL: Dictionary = {
 			},
 			"w3": {
 				"text": "witch.w3",
+				"expression": "res://assets/characters/witch/witch_face2.png",
 				"choices": [
 					{"label": "witch.w3.choice-1", "next": "w4", "helps": true},
 					{"label": "witch.w3.choice-2", "next": "w4x"},
@@ -147,6 +154,7 @@ const ALL: Dictionary = {
 			},
 			"w4": {
 				"text": "witch.w4",
+				"expression": "res://assets/characters/witch/witch_face2.png",
 				"choices": [
 					{"label": "witch.w4.choice-1", "next": "w5a"},
 					{"label": "witch.w4.choice-2", "next": "w5b", "helps": true},
@@ -154,6 +162,7 @@ const ALL: Dictionary = {
 			},
 			"w4x": {
 				"text": "witch.w4x",
+				"expression": "res://assets/characters/witch/witch_face1.png",
 				"choices": [
 					{"label": "witch.w4x.choice-1", "next": "w4c"},
 					{"label": "witch.w4x.choice-2", "next": "w5d", "helps": true},
@@ -161,12 +170,14 @@ const ALL: Dictionary = {
 			},
 			"w4c": {
 				"text": "witch.w4c",
+				"expression": "res://assets/characters/witch/witch_angry.png",
 				"choices": [
 					{"label": "ui.continue", "next": "e1"},
 				],
 			},
 			"w5a": {
 				"text": "witch.w5a",
+				"expression": "res://assets/characters/witch/witch_face1.png",
 				"choices": [
 					{"label": "witch.w5a.choice-1", "next": "e1"},
 					{"label": "witch.w5a.choice-2", "next": "w6a", "helps": true},
@@ -323,6 +334,7 @@ const ALL: Dictionary = {
 		"quest_scroll": "harlot.quest-scroll",
 		"map_pos": Vector2(0.49, 0.80),  # tag centre as a fraction of the map image
 		"name": "harlot.name",
+		"outcome_overlays": {"converted": "res://assets/map/brothel_bad.png", "spared": "res://assets/map/brothel_good.png"},  # converting her makes everyone a nun, so the art is swapped
 		"effects": {
 			"converted": {"love": -25, "justice": -15},
 			"spared": {"love": 25},
