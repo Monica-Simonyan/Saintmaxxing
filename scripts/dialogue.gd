@@ -20,6 +20,8 @@ const GLOW_COLOR: Color = Color(1.0, 0.93, 0.88)
 const GLOOM_COLOR: Color = Color(0.05, 0.03, 0.07)
 const SCENE_WASH_IN: float = 0.45
 const SCENE_WASH_OUT: float = 1.1
+const VANISH_HOLD: float = 1.2
+const VANISH_FADE: float = 1.8
 const CLOUD_OPACITY: float = 0.6
 const CLOUD_TEXT_COLOR: Color = CloudLabel.TEXT_COLOR
 const LOCK_ICON: Texture2D = preload("res://assets/ui/lock.png")
@@ -488,6 +490,7 @@ func _play_scene_change(node_data: Dictionary) -> void:
 	var scene_path: String = node_data["scene"]
 	var outcome_text: String = node_data.get("text", "")
 	var back_path: String = node_data.get("scene_back", "")
+	var vanish_path: String = node_data.get("scene_vanish_from", "")
 	var happy: bool = node_data.get("converted", false)
 	var glow := ColorRect.new()
 	glow.color = GLOW_COLOR if happy else GLOOM_COLOR
@@ -502,7 +505,7 @@ func _play_scene_change(node_data: Dictionary) -> void:
 
 	if not back_path.is_empty():
 		_background.texture = load(back_path) as Texture2D
-		_scene_overlay.texture = load(scene_path) as Texture2D
+		_scene_overlay.texture = load(vanish_path if not vanish_path.is_empty() else scene_path) as Texture2D
 		_scene_overlay.visible = true
 	else:
 		_background.texture = load(scene_path) as Texture2D
@@ -524,7 +527,19 @@ func _play_scene_change(node_data: Dictionary) -> void:
 	wash_out.parallel().tween_property(_outcome_panel, "modulate:a", 1.0, SCENE_WASH_OUT).set_delay(0.3)
 	await wash_out.finished
 	glow.queue_free()
+	if not vanish_path.is_empty():
+		await _vanish_into(scene_path)
 	_scene_only = true
+
+
+## Holds the art the scene opened on, then fades it out and fades in the final scene art.
+func _vanish_into(final_path: String) -> void:
+	await get_tree().create_timer(VANISH_HOLD).timeout
+	var fade_out := create_tween()
+	fade_out.tween_property(_scene_overlay, "modulate:a", 0.0, VANISH_FADE)
+	await fade_out.finished
+	_scene_overlay.texture = load(final_path) as Texture2D
+	_scene_overlay.modulate.a = 1.0
 
 
 func _add_sparkles() -> void:

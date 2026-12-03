@@ -59,6 +59,7 @@ All displayed text is a key into `locales/en.json` and `locales/ru.json` (looked
 	"text": "harlot.n25",                    # narrated outcome shown over the full-screen scene
 	"scene": "res://assets/characters/harlot/harlot_failed.png",        # optional full-screen art
 	"scene_back": "res://assets/characters/harlot/harlot_pure.png",     # optional layer under `scene`
+	"scene_vanish_from": "res://assets/characters/witch/witch_angry.png",  # optional: art shown first over `scene_back`, then faded out into `scene`
 	"converted": true,                                  # marks the converting outcome
 	"choices": [],
 },

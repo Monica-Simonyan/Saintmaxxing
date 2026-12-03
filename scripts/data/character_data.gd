@@ -69,6 +69,7 @@ const ALL: Dictionary = {
 			},
 			"n19": {
 				"text": "priest.n19",
+				"expression": "res://assets/characters/priest/priest_remorse.png",
 				"choices": [{"label": "priest.n19.choice-1", "next": "n23"}],
 			},
 			"n20": {
@@ -77,7 +78,7 @@ const ALL: Dictionary = {
 			},
 			"n23": {
 				"text": "priest.n23",
-				"expression": "res://assets/characters/priest/priest_scared.png",
+				"expression": "res://assets/characters/priest/priest_remorse.png",
 				"choices": [{"label": "ui.continue", "next": "e6"}],
 			},
 			"e1": {
@@ -212,6 +213,7 @@ const ALL: Dictionary = {
 			"e1": {
 				"text": "witch.e1",
 				"scene": "res://assets/characters/witch/witch_failed.png",
+				"scene_vanish_from": "res://assets/characters/witch/witch_angry.png",  # she appears angry, then fades away
 				"scene_back": "res://assets/characters/witch/witch_room.png",
 				"choices": [],
 			},
@@ -239,6 +241,7 @@ const ALL: Dictionary = {
 		"start_node": "start",
 		"start_scene": "res://assets/characters/vampire/vampire_room.png",
 		"start_layers": ["res://assets/characters/vampire/vampire.png", "res://assets/characters/vampire/vampire_prisoner.png"],
+		"expression_layer": "res://assets/characters/vampire/vampire.png",
 		# Convincing the vampire is the bad ending: he turns vigilante and the justice stat falls.
 		"outcome_overlays": {"converted": "res://assets/map/castle_bad.png", "spared": "res://assets/map/castle_good.png"},
 		"bubble_texture": "res://assets/characters/vampire/vampire_bubble.png",
@@ -263,6 +266,7 @@ const ALL: Dictionary = {
 			},
 			"n3": {
 				"text": "vampire.n3",
+				"expression": "res://assets/characters/vampire/vampire_face2.png",
 				"choices": [
 					{"label": "witch.w2.choice-1", "next": "n4"},
 					{"label": "witch.w2.choice-2", "next": "n4"},
@@ -278,6 +282,7 @@ const ALL: Dictionary = {
 			},
 			"n8": {
 				"text": "vampire.n8",
+				"expression": "res://assets/characters/vampire/vampire_face1.png",
 				"choices": [
 					{"label": "vampire.n8.choice-1", "next": "n11", "helps": true},
 					{"label": "vampire.n8.choice-2", "next": "n12"},
@@ -297,6 +302,7 @@ const ALL: Dictionary = {
 			},
 			"n13": {
 				"text": "vampire.n13",
+				"expression": "res://assets/characters/vampire/vampire_face3.png",
 				"choices": [
 					{"label": "ui.continue", "next": "e2"},
 				],
