@@ -139,8 +139,12 @@ func get_character(character_id: String) -> Dictionary:
 
 ## True on the main menu and the opening monologue, where the HUD and pause button stay hidden.
 func is_intro_scene() -> bool:
+	return is_scene_open(MENU_SCENE) or is_scene_open(UNICORN_MONOLOGUE_SCENE)
+
+
+func is_scene_open(scene_path: String) -> bool:
 	var scene := get_tree().current_scene
-	return scene != null and scene.scene_file_path in [MENU_SCENE, UNICORN_MONOLOGUE_SCENE]
+	return scene != null and scene.scene_file_path == scene_path
 
 
 func all_conversations_completed() -> bool:

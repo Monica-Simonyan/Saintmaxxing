@@ -86,9 +86,7 @@ func _ready() -> void:
 
 ## Hides the bar on the menu, the monologue and in dialogues, and plays the stat changes that piled up while it was away.
 func _refresh_visibility() -> void:
-	var scene := get_tree().current_scene
-	var in_dialogue: bool = scene != null and scene.scene_file_path == GameState.DIALOGUE_SCENE
-	var shown: bool = not GameState.is_intro_scene() and not in_dialogue and not _forced_hidden
+	var shown: bool = not GameState.is_intro_scene() and not GameState.is_scene_open(GameState.DIALOGUE_SCENE) and not _forced_hidden
 	_row.visible = shown
 	_plate.visible = shown
 	if not shown:

@@ -522,6 +522,8 @@ func _play_scene_change(node_data: Dictionary) -> void:
 
 	if happy:
 		_add_sparkles()
+	if node_data.has("scene_sound"):
+		_play_scene_sound(load(node_data["scene_sound"]) as AudioStream)
 	var wash_out := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	wash_out.tween_property(glow, "modulate:a", 0.0, SCENE_WASH_OUT)
 	wash_out.parallel().tween_property(_outcome_panel, "modulate:a", 1.0, SCENE_WASH_OUT).set_delay(0.3)
@@ -530,6 +532,14 @@ func _play_scene_change(node_data: Dictionary) -> void:
 	if not vanish_path.is_empty():
 		await _vanish_into(scene_path)
 	_scene_only = true
+
+
+## Owned by this scene, so leaving the conversation also ends the sound.
+func _play_scene_sound(stream: AudioStream) -> void:
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	add_child(player)
+	player.play()
 
 
 ## Holds the art the scene opened on, then fades it out and fades in the final scene art.

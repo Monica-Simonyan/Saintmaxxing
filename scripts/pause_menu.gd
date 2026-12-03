@@ -119,7 +119,7 @@ func _refresh_buttons() -> void:
 	var intro: bool = GameState.is_intro_scene()
 	var in_quest: bool = not get_tree().get_nodes_in_group(GameState.QUEST_GROUP).is_empty()
 	_button.visible = not intro and not in_quest and not _overlay.visible
-	_back_button.visible = not _overlay.visible and (in_quest or (_button.visible and _in_scene(GameState.DIALOGUE_SCENE)))
+	_back_button.visible = not _overlay.visible and (in_quest or (_button.visible and GameState.is_scene_open(GameState.DIALOGUE_SCENE)))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -159,11 +159,6 @@ func _apply_language() -> void:
 		language_button.text = Localization.t("language." + code)
 		language_button.disabled = active
 		language_button.modulate.a = 1.0 if active else 0.6
-
-
-func _in_scene(path: String) -> bool:
-	var scene := get_tree().current_scene
-	return scene != null and scene.scene_file_path == path
 
 
 func _go_back() -> void:

@@ -19,6 +19,7 @@ func _ready() -> void:
 	_music_player = AudioStreamPlayer.new()
 	_music_player.stream = MUSIC
 	_music_player.volume_db = MUSIC_VOLUME_DB
+	_music_player.process_mode = Node.PROCESS_MODE_PAUSABLE  # music halts with the tree and resumes in place
 	_music_player.finished.connect(_music_player.play)
 	add_child(_music_player)
 	_music_player.play()
@@ -28,11 +29,6 @@ func _ready() -> void:
 	add_child(_click_player)
 
 	get_tree().node_added.connect(_on_node_added)
-
-
-# Audio runs while paused, so the music is halted explicitly and resumes in place.
-func _process(_delta: float) -> void:
-	_music_player.stream_paused = get_tree().paused
 
 
 func play_click() -> void:

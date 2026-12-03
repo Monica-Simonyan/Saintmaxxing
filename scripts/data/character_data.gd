@@ -113,7 +113,7 @@ const ALL: Dictionary = {
 		},
 		"start_node": "start",
 		"start_scene": "res://assets/characters/witch/witch_room.png",
-		"start_layers": ["res://assets/characters/witch/witch_start.png", "res://assets/characters/witch/witch_cat.png"],
+		"start_layers": ["res://assets/characters/witch/witch_skeleton.png", "res://assets/characters/witch/witch_start.png", "res://assets/characters/witch/witch_cat.png"],
 		"expression_layer": "res://assets/characters/witch/witch_start.png",
 		"pulse_layers": ["res://assets/characters/witch/witch_cat.png"],
 		"outcome_overlays": {"converted": "res://assets/map/hut_good.png", "spared": "res://assets/map/hut_bad.png"},
@@ -220,6 +220,7 @@ const ALL: Dictionary = {
 			"e5": {
 				"text": "witch.e5",
 				"converted": true,
+				"scene_sound": "res://assets/audio/chain_rattle.mp3",  # the skeleton's chains fall away
 				"scene": "res://assets/characters/witch/witch_purified.png",
 				"scene_back": "res://assets/characters/witch/witch_room.png",
 				"choices": [],
