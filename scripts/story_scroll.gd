@@ -16,15 +16,19 @@ const HINT_SIZE: int = 18
 const HINT_HEIGHT: float = 34.0
 
 var _text_for: Callable
+var _voice_paths: Array[String]
+var _closed: bool = false
 var _hint_key: String
 var _label: RichTextLabel
 var _hint: Label
 
 
 ## text_for returns the (BBCode) text, and is called again when the language changes.
-func _init(text_for: Callable, hint_key: String = "scroll.hint") -> void:
+## voice_paths are narrator clips read one after another once the scroll is open; they stop when it closes.
+func _init(text_for: Callable, hint_key: String = "scroll.hint", voice_paths: Array[String] = []) -> void:
 	_text_for = text_for
 	_hint_key = hint_key
+	_voice_paths = voice_paths
 
 
 func _ready() -> void:
@@ -75,6 +79,15 @@ func _ready() -> void:
 
 	Localization.language_changed.connect(_apply_language)
 	_apply_language()
+	_read_aloud()
+
+
+func _read_aloud() -> void:
+	for path in _voice_paths:
+		Audio.play_narration(path)
+		await Audio.narration_finished
+		if _closed:
+			return
 
 
 func _apply_language() -> void:
@@ -84,5 +97,8 @@ func _apply_language() -> void:
 
 
 func _dismiss() -> void:
+	_closed = true
+	if not _voice_paths.is_empty():
+		Audio.stop_narration()
 	dismissed.emit()
 	queue_free()

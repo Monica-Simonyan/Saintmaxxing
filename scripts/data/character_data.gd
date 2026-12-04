@@ -3,13 +3,16 @@ extends RefCounted
 
 ## Static character and dialogue content. Text values are locale keys, resolved through Localization.t().
 
+const CHAIN_RATTLE: String = "res://assets/audio/chain_rattle.mp3"
+const FIRE_CRACKLE: String = "res://assets/audio/fire_crackle.mp3"
+
 const ALL: Dictionary = {
 	"priest": {
 		"id": "priest",
 		"quest_intro": "priest.quest-intro",
 		"hint_game": "coins",  # starred hint opens the coin-catching game
 		"quest_scroll": "priest.quest-scroll",  # shown when the game is won
-		"map_pos": Vector2(0.196, 0.35),  # tag centre as a fraction of the map image
+		"map_pos": Vector2(0.135, 0.385),  # tag centre as a fraction of the map image
 		"name": "priest.name",
 		"effects": {
 			"converted": {"love": 25, "faith": 25},
@@ -115,6 +118,7 @@ const ALL: Dictionary = {
 		"start_scene": "res://assets/characters/witch/witch_room.png",
 		"start_layers": ["res://assets/characters/witch/witch_skeleton.png", "res://assets/characters/witch/witch_start.png", "res://assets/characters/witch/witch_cat.png"],
 		"expression_layer": "res://assets/characters/witch/witch_start.png",
+		"mist": true,
 		"pulse_layers": ["res://assets/characters/witch/witch_cat.png"],
 		"outcome_overlays": {"converted": "res://assets/map/hut_good.png", "spared": "res://assets/map/hut_bad.png"},
 		"bubble_texture": "res://assets/characters/witch/witch_bubble.png",
@@ -163,6 +167,7 @@ const ALL: Dictionary = {
 			},
 			"w4x": {
 				"text": "witch.w4x",
+				"effect": FIRE_CRACKLE,
 				"expression": "res://assets/characters/witch/witch_face1.png",
 				"choices": [
 					{"label": "witch.w4x.choice-1", "next": "w4c"},
@@ -186,6 +191,7 @@ const ALL: Dictionary = {
 			},
 			"w5b": {
 				"text": "witch.w5b",
+				"effect": CHAIN_RATTLE,
 				"choices": [
 					{"label": "witch.w5b.choice-1", "next": "e1"},
 					{"label": "witch.w5b.choice-2", "next": "w6", "helps": true},
@@ -193,6 +199,7 @@ const ALL: Dictionary = {
 			},
 			"w5d": {
 				"text": "witch.w5d",
+				"effect": CHAIN_RATTLE,
 				"choices": [
 					{"label": "witch.w5b.choice-1", "next": "e1"},
 					{"label": "witch.w5b.choice-2", "next": "w6", "helps": true},
@@ -220,7 +227,7 @@ const ALL: Dictionary = {
 			"e5": {
 				"text": "witch.e5",
 				"converted": true,
-				"scene_sound": "res://assets/audio/chain_rattle.mp3",  # the skeleton's chains fall away
+				"scene_sound": CHAIN_RATTLE,  # the skeleton's chains fall away
 				"scene": "res://assets/characters/witch/witch_purified.png",
 				"scene_back": "res://assets/characters/witch/witch_room.png",
 				"choices": [],

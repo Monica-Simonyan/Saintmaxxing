@@ -43,6 +43,10 @@ const SPARKLE_SPREAD_EXTENTS: Vector2 = Vector2(660, 10)
 const SPARKLE_LIFETIME: float = 2.2
 const SPARKLE_COLORS: PackedColorArray = [Color(1, 0.95, 0.75, 0.0), Color(1, 0.95, 0.75, 1.0), Color(1, 0.85, 0.95, 0.0)]
 const SPARKLE_OFFSETS: PackedFloat32Array = [0.0, 0.25, 1.0]
+const VOICE_PATH: String = "res://assets/audio/narration/%s/%s/%s.wav"  # language, character, node key
+const EFFECT_SECONDS: float = 1.5  # how long a line's `effect` sound plays
+const SHIMMER_COLOR: Color = Color(1.5, 1.4, 1.1)
+const SHIMMER_TIME: float = 1.1
 const CHOICE_ALPHA: Dictionary = {"normal": 0.3, "hover": 0.55, "pressed": 0.7, "focus": 0.3}
 
 var _dialogue_nodes: Dictionary = {}
@@ -102,6 +106,9 @@ func _build_ui(data: Dictionary) -> void:
 	_background.gui_input.connect(_on_background_input)
 	add_child(_background)
 
+	if data.get("mist", false):
+		add_child(PoisonMist.new())
+
 	# Optional transparent layers stacked over the background during the conversation.
 	for layer_path in data.get("start_layers", []):
 		var layer := _make_layer(load(layer_path) as Texture2D)
@@ -110,6 +117,7 @@ func _build_ui(data: Dictionary) -> void:
 		if layer_path in data.get("pulse_layers", []):
 			_pulse_layer = layer
 			_pulse_image = (layer.texture as Texture2D).get_image()
+			_shimmer(layer)
 		add_child(layer)
 		_start_layers.append(layer)
 
@@ -283,6 +291,9 @@ func show_dialogue_node(node_key: String) -> void:
 	if _show_full_scene(node_data):
 		return
 	_showing_scene = false
+	if node_data.has("effect"):
+		_play_effect(load(node_data["effect"]) as AudioStream, EFFECT_SECONDS)
+	Audio.play_narration(VOICE_PATH % [Localization.language, GameState.selected_character_id, node_key])
 	_show_line(true)
 
 
@@ -536,10 +547,17 @@ func _play_scene_change(node_data: Dictionary) -> void:
 
 ## Owned by this scene, so leaving the conversation also ends the sound.
 func _play_scene_sound(stream: AudioStream) -> void:
+	_play_effect(stream)
+
+
+## Plays a sound owned by this scene; a positive max_seconds cuts it short.
+func _play_effect(stream: AudioStream, max_seconds: float = 0.0) -> void:
 	var player := AudioStreamPlayer.new()
 	player.stream = stream
 	add_child(player)
 	player.play()
+	if max_seconds > 0.0:
+		get_tree().create_timer(max_seconds).timeout.connect(player.queue_free)
 
 
 ## Holds the art the scene opened on, then fades it out and fades in the final scene art.
@@ -582,6 +600,13 @@ func _on_background_input(event: InputEvent) -> void:
 		_try_pulse(event.position)
 	if _scene_only and event is InputEventMouseButton and event.pressed:
 		_leave_conversation()
+
+
+## A slow glint that tells the player the layer can be clicked.
+func _shimmer(layer: TextureRect) -> void:
+	var glint := create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	glint.tween_property(layer, "self_modulate", SHIMMER_COLOR, SHIMMER_TIME)
+	glint.tween_property(layer, "self_modulate", Color.WHITE, SHIMMER_TIME)
 
 
 ## Pulsates the clickable layer for 3 seconds when its opaque pixels are clicked.
@@ -645,6 +670,10 @@ func _emit_sparkles(center: Vector2, extent: Vector2) -> void:
 	get_tree().create_timer(3.0).timeout.connect(func() -> void:
 		if run == _sparkle_run:
 			_sparkles.emitting = false)
+
+
+func _exit_tree() -> void:
+	Audio.stop_narration()
 
 
 func _leave_conversation() -> void:

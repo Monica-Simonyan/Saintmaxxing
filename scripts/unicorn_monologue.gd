@@ -21,6 +21,7 @@ var _bubbles: Dictionary = {}  # RichTextLabel -> line number, for re-translatin
 var _typing_bubble: RichTextLabel
 var _is_typing: bool = false
 var _skip_typing: bool = false
+var _finished: bool = false
 var _busy: bool = true  # blocks clicks until the unicorn has drifted in
 
 
@@ -28,9 +29,8 @@ func _ready() -> void:
 	_add_age_rating()
 	_place_hair_panel()
 	MenuButtonStyle.apply(continue_button, 28)
-	continue_button.hide()
 	continue_button.pressed.connect(_on_continue)
-	continue_button.text = Localization.t("monologue.begin")
+	_update_button_text()
 	Localization.language_changed.connect(_apply_language)
 	await _drift_unicorn_in()
 	_busy = false
@@ -84,9 +84,9 @@ func _drift_unicorn_in() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if continue_button.visible:
-		return  # let the Begin button receive the click
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		if continue_button.get_global_rect().has_point(event.position):
+			return  # let the button receive the click
 		get_viewport().set_input_as_handled()
 		if _is_typing:
 			_skip_typing = true
@@ -161,34 +161,21 @@ func _type_text(label: RichTextLabel, line_number: int) -> void:
 	_skip_typing = false
 
 
+## The button skips the intro while the unicorn talks and becomes "Begin" after her last line.
+func _update_button_text() -> void:
+	continue_button.text = Localization.t("monologue.begin" if _finished else "monologue.skip")
+
+
 func _apply_language() -> void:
-	continue_button.text = Localization.t("monologue.begin")
+	_update_button_text()
 	for bubble in _bubbles:
 		if bubble != _typing_bubble:
 			bubble.text = _line_text(_bubbles[bubble])
 
 
 func _finish_monologue() -> void:
-	continue_button.show()
-	continue_button.modulate.a = 0.0
-	continue_button.position.y += 8
-
-	var tween := create_tween()
-	tween.set_parallel(true)
-
-	tween.tween_property(
-			continue_button,
-			"modulate:a",
-			1.0,
-			0.45
-	).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-
-	tween.tween_property(
-			continue_button,
-			"position:y",
-			continue_button.position.y - 8,
-			0.45
-	).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_finished = true
+	_update_button_text()
 
 
 func _on_continue() -> void:

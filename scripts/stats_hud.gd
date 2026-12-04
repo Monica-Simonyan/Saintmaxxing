@@ -20,6 +20,11 @@ const OUTLINE_COLOR: Color = Color(0.05, 0.02, 0.08)
 const SCORE_FONT_SIZE: int = 11
 const SCORE_OUTLINE_SIZE: int = 4
 const TOOLTIP_MARGIN: float = 8.0
+const NARRATION_PATH: String = "res://assets/audio/narration/%s/%s.wav"  # language, stat id
+const TOUR_SHADE: Color = Color(0.0, 0.0, 0.0, 0.6)
+const TOUR_UNLIT: Color = Color(1.0, 1.0, 1.0, 0.3)
+const TOUR_LIT: Color = Color(1.6, 1.6, 1.6)  # above 1 so the lit icon glows
+const TOUR_HINT_FONT_SIZE: int = 16
 const STATS: Array[Dictionary] = [
 	{"id": "love", "icon": "res://assets/ui/stats/love.png"},
 	{"id": "faith", "icon": "res://assets/ui/stats/faith.png"},
@@ -36,6 +41,11 @@ var _forced_hidden: bool = false
 var _stat_boxes: Dictionary = {}
 var _pending_changes: Dictionary = {}
 var _showing_popups: bool = false
+var _tour_shade: ColorRect
+var _tour_hint: Label
+var _touring: bool = false
+
+signal _tour_advanced
 
 
 func _ready() -> void:
@@ -91,8 +101,75 @@ func _refresh_visibility() -> void:
 	_plate.visible = shown
 	if not shown:
 		_tooltip.visible = false
+		_end_tour()
 	elif not _pending_changes.is_empty() and not _showing_popups:
 		_show_delta_popups()
+
+
+## Greys out the screen and lights the stats one by one, each with its tooltip; every click moves on. Returns after the last one.
+func play_intro_tour() -> void:
+	if _touring:
+		return
+	_touring = true
+	_tour_shade = ColorRect.new()
+	_tour_shade.color = TOUR_SHADE
+	_tour_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_tour_shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tour_shade.gui_input.connect(_on_tour_shade_input)
+	add_child(_tour_shade)
+	move_child(_tour_shade, 0)  # under the plate and the stats, over the scene
+	_tour_hint = Label.new()
+	_tour_hint.text = Localization.t("stats.tour-hint")
+	_tour_hint.add_theme_font_size_override("font_size", TOUR_HINT_FONT_SIZE)
+	_tour_hint.add_theme_color_override("font_color", Color.WHITE)
+	_tour_hint.add_theme_color_override("font_outline_color", OUTLINE_COLOR)
+	_tour_hint.add_theme_constant_override("outline_size", SCORE_OUTLINE_SIZE)
+	_tour_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tour_hint.visible = false
+	add_child(_tour_hint)
+	for stat in STATS:
+		var box: Control = _stat_boxes[stat["id"]]
+		box.modulate = TOUR_UNLIT
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for stat in STATS:
+		if not _touring:
+			break
+		(_stat_boxes[stat["id"]] as Control).modulate = TOUR_LIT
+		await _show_tooltip(_stat_boxes[stat["id"]], stat["id"])
+		_place_tour_hint()
+		Audio.play_narration(NARRATION_PATH % [Localization.language, stat["id"]])
+		await _tour_advanced
+		(_stat_boxes[stat["id"]] as Control).modulate = TOUR_UNLIT
+	_end_tour()
+
+
+## The reminder sits centred just under the tooltip.
+func _place_tour_hint() -> void:
+	if not _touring:
+		return
+	_tour_hint.visible = true
+	_tour_hint.reset_size()
+	var tip := _tooltip.get_global_rect()
+	_tour_hint.position = Vector2(tip.get_center().x - _tour_hint.size.x * 0.5, tip.end.y + TOOLTIP_MARGIN)
+
+
+func _on_tour_shade_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		_tour_advanced.emit()
+
+
+func _end_tour() -> void:
+	if not _touring:
+		return
+	_touring = false
+	Audio.stop_narration()
+	_tour_shade.queue_free()
+	_tour_hint.queue_free()
+	for box: Control in _stat_boxes.values():
+		box.modulate = Color.WHITE
+		box.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tooltip.visible = false
+	_tour_advanced.emit()
 
 
 ## The plate follows the row, which changes size with its scores and the window.

@@ -1,17 +1,17 @@
 extends CanvasLayer
-## Pause button plus a gray overlay with Resume/Restart (Autoload: PauseMenu).
+## Corner buttons (back, settings, pause) plus the gray pause overlay with Resume/Restart (Autoload: PauseMenu).
 ## Hidden on the menu and the unicorn monologue.
 
 const BACK_BUTTON_POS: Vector2 = Vector2(16, 10)
-const PAUSE_BUTTON_POS: Vector2 = Vector2(64, 10)
+const SETTINGS_BUTTON_POS: Vector2 = Vector2(64, 10)
+const PAUSE_BUTTON_POS: Vector2 = Vector2(112, 10)
+const SETTINGS_ICON: Texture2D = preload("res://assets/ui/settings.png")
 const CORNER_BUTTON_SIZE: Vector2 = Vector2(40, 40)
 const MENU_BUTTON_SIZE: Vector2 = Vector2(220, 56)
-const LANGUAGE_BUTTON_SIZE: Vector2 = Vector2(150, 44)
-const LANGUAGE_FONT_SIZE: int = 20
 const TITLE_FONT_SIZE: int = 36
 const OVERLAY_COLOR: Color = Color(0.25, 0.25, 0.25, 0.8)
 const MENU_GAP: int = 14
-const LANGUAGE_GAP: int = 12
+const ICON_PADDING: int = 6
 const BEIGE_NORMAL: Color = Color(0.91, 0.84, 0.70)
 const BEIGE_HOVER: Color = Color(0.96, 0.90, 0.78)
 const BEIGE_PRESSED: Color = Color(0.82, 0.74, 0.60)
@@ -27,7 +27,8 @@ var _title: Label
 var _resume_button: Button
 var _restart_button: Button
 var _exit_button: Button
-var _language_buttons: Dictionary = {}  # language code -> Button
+var _settings_button: Button
+var _settings_panel: SettingsPanel
 var _ending: bool = false
 
 
@@ -36,6 +37,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 	_back_button = _make_corner_button("←", BACK_BUTTON_POS, _go_back)
+	_settings_button = _make_corner_button("", SETTINGS_BUTTON_POS, _open_settings)
+	_settings_button.icon = SETTINGS_ICON
+	_settings_button.expand_icon = true
+	for style_name in ["normal", "hover", "pressed"]:
+		(_settings_button.get_theme_stylebox(style_name) as StyleBoxFlat).set_content_margin_all(ICON_PADDING)
 	_button = _make_corner_button("II", PAUSE_BUTTON_POS, _pause)
 
 	_overlay = ColorRect.new()
@@ -58,24 +64,16 @@ func _ready() -> void:
 	_title.add_theme_font_size_override("font_size", TITLE_FONT_SIZE)
 	box.add_child(_title)
 
-	var languages := HBoxContainer.new()
-	languages.alignment = BoxContainer.ALIGNMENT_CENTER
-	languages.add_theme_constant_override("separation", LANGUAGE_GAP)
-	box.add_child(languages)
-	for code in Localization.LANGUAGES:
-		var language_button := Button.new()
-		language_button.custom_minimum_size = LANGUAGE_BUTTON_SIZE
-		MenuButtonStyle.apply(language_button, LANGUAGE_FONT_SIZE)
-		language_button.pressed.connect(Localization.set_language.bind(code))
-		languages.add_child(language_button)
-		_language_buttons[code] = language_button
-
 	_resume_button = _make_menu_button(_resume)
 	box.add_child(_resume_button)
 	_restart_button = _make_menu_button(_restart)
 	box.add_child(_restart_button)
 	_exit_button = _make_menu_button(_exit_game)
 	box.add_child(_exit_button)
+	_settings_panel = SettingsPanel.new(OVERLAY_COLOR)
+	_settings_panel.closed.connect(_close_settings)
+	add_child(_settings_panel)
+
 	Localization.language_changed.connect(_apply_language)
 	_set_ending_mode(false)
 	GameState.view_changed.connect(_refresh_buttons)
@@ -118,13 +116,17 @@ func _beige_style(color: Color) -> StyleBoxFlat:
 func _refresh_buttons() -> void:
 	var intro: bool = GameState.is_intro_scene()
 	var in_quest: bool = not get_tree().get_nodes_in_group(GameState.QUEST_GROUP).is_empty()
-	_button.visible = not intro and not in_quest and not _overlay.visible
-	_back_button.visible = not _overlay.visible and (in_quest or (_button.visible and GameState.is_scene_open(GameState.DIALOGUE_SCENE)))
+	var panels_closed: bool = not _overlay.visible and not _settings_panel.visible
+	_button.visible = not intro and not in_quest and panels_closed
+	_settings_button.visible = _button.visible
+	_back_button.visible = panels_closed and (in_quest or (_button.visible and GameState.is_scene_open(GameState.DIALOGUE_SCENE)))
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and (_overlay.visible or _button.visible):
-		if _overlay.visible:
+	if event.is_action_pressed("ui_cancel") and (_overlay.visible or _settings_panel.visible or _button.visible):
+		if _settings_panel.visible:
+			_close_settings()
+		elif _overlay.visible:
 			if _resume_button.visible:
 				_resume()
 			else:
@@ -153,12 +155,7 @@ func _apply_language() -> void:
 	_resume_button.text = Localization.t("ui.resume")
 	_restart_button.text = Localization.t("ui.restart")
 	_exit_button.text = Localization.t("ui.exit")
-	for code in _language_buttons:
-		var language_button: Button = _language_buttons[code]
-		var active: bool = code == Localization.language
-		language_button.text = Localization.t("language." + code)
-		language_button.disabled = active
-		language_button.modulate.a = 1.0 if active else 0.6
+	_settings_button.tooltip_text = Localization.t("ui.settings")
 
 
 func _go_back() -> void:
@@ -169,6 +166,18 @@ func _go_back() -> void:
 func _pause() -> void:
 	_overlay.visible = true
 	get_tree().paused = true
+	_refresh_buttons()
+
+
+func _open_settings() -> void:
+	_settings_panel.visible = true
+	get_tree().paused = true
+	_refresh_buttons()
+
+
+func _close_settings() -> void:
+	_settings_panel.visible = false
+	get_tree().paused = false
 	_refresh_buttons()
 
 

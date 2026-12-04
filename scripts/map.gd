@@ -13,8 +13,6 @@ const HOUSES: Dictionary = {
 	"vampire": {"texture": preload("res://assets/map/house_vampire.png"), "position": Vector2(1374, 586)},
 	"brothel_worker": {"texture": preload("res://assets/map/house_brothel_worker.png"), "position": Vector2(769, 469)},
 }
-# Paragraph per stat, in reading order (keys scroll.news.<stat>-up/-down); a stat that ended exactly at 50 adds nothing.
-const NEWS_ORDER: Array[String] = ["justice", "faith", "magic", "love"]
 
 var _map: TextureRect
 var _tags: Dictionary = {}  # character_id -> Button
@@ -51,10 +49,10 @@ func _ready() -> void:
 	_place_tags()
 	Localization.language_changed.connect(_apply_language)
 	if GameState.all_conversations_completed():
-		_show_scroll(_compose_news, PauseMenu.show_ending)
+		_show_scroll(TownNews.compose, PauseMenu.show_ending, TownNews.voice_paths())
 	elif not GameState.map_intro_shown:
 		GameState.map_intro_shown = true
-		_show_scroll(func() -> String: return Localization.t("scroll.intro"))
+		_show_scroll(func() -> String: return Localization.t("scroll.intro"), StatsHud.play_intro_tour)
 
 
 ## Paints each finished conversation's `outcome_overlays` art over the map.
@@ -73,24 +71,6 @@ func _add_outcome_overlays() -> void:
 		add_child(overlay)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if SceneTransition.is_transitioning():
-		return
-	if event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		SceneTransition.change_scene(GameState.MENU_SCENE)
-
-
-## Builds the town newspaper from how each stat moved away from its starting value.
-func _compose_news() -> String:
-	var paragraphs: Array[String] = ["[center]%s[/center]\n" % Localization.t("scroll.news-headline")]
-	for stat_id in NEWS_ORDER:
-		var change: int = signi(GameState.stats[stat_id] - GameState.STAT_START)
-		if change != 0:
-			paragraphs.append(Localization.t("scroll.news.%s-%s" % [stat_id, "up" if change > 0 else "down"]))
-	return "\n".join(paragraphs)
-
-
 ## Re-translates the map tags.
 func _apply_language() -> void:
 	for character_id in _tags:
@@ -99,8 +79,8 @@ func _apply_language() -> void:
 
 
 ## Unrolls a scroll with the text text_for returns; dismissing it runs on_dismiss.
-func _show_scroll(text_for: Callable, on_dismiss: Callable = Callable()) -> void:
-	var scroll := StoryScroll.new(text_for)
+func _show_scroll(text_for: Callable, on_dismiss: Callable = Callable(), voice_paths: Array[String] = []) -> void:
+	var scroll := StoryScroll.new(text_for, "scroll.hint", voice_paths)
 	if on_dismiss.is_valid():
 		scroll.dismissed.connect(on_dismiss)
 	add_child(scroll)
