@@ -39,7 +39,7 @@ const OUTCOME_TEXT_COLOR: Color = Color(0.98, 0.93, 0.85)
 const OUTCOME_PANEL_RADIUS: int = 14
 const OUTCOME_PANEL_PADDING: int = 24
 const SPARKLE_ORIGIN: Vector2 = Vector2(640, 760)
-const GLINT_SPREAD_EXTENTS: Vector2 = Vector2(660, 10)
+const SPARKLE_EXTENTS: Vector2 = Vector2(660, 10)
 const SPARKLE_LIFETIME: float = 2.2
 const SPARKLE_COLORS: PackedColorArray = [Color(1, 0.95, 0.75, 0.0), Color(1, 0.95, 0.75, 1.0), Color(1, 0.85, 0.95, 0.0)]
 const SPARKLE_OFFSETS: PackedFloat32Array = [0.0, 0.25, 1.0]
@@ -47,21 +47,6 @@ const VOICE_PATH: String = "res://assets/audio/narration/%s/%s/%s.wav"  # langua
 const QUEST_INTRO_CLIP: String = "quest-intro"  # voiceover names next to the node clips
 const QUEST_SCROLL_CLIP: String = "quest-scroll"
 const EFFECT_SECONDS: float = 1.5  # how long a line's `effect` sound plays
-const SHIMMER_COLOR: Color = Color(1.5, 1.4, 1.1)
-const SHIMMER_TIME: float = 1.1
-const BLINK_GAP: Vector2 = Vector2(2.0, 5.0)  # shortest and longest wait between blinks, seconds
-const BLINK_TIME: float = 0.15
-const PULSE_AMPLITUDE: float = 0.08  # how far the clicked layer swells, as a fraction of its size
-const PULSE_WAVES: float = 3.0
-const PULSE_SECONDS: float = 3.0  # also how long the sparkles keep emitting
-const GLINT_COUNT: int = 10
-const GLINT_LIFETIME: float = 1.2
-const GLINT_SPREAD: float = 70.0
-const GLINT_SPEED: Vector2 = Vector2(25.0, 60.0)  # slowest and fastest, px/s
-const GLINT_SIZE: Vector2 = Vector2(0.9, 1.8)  # smallest and largest scale
-const GLINT_AREA: float = 0.4  # share of the layer's art that sparkles spawn over
-const SHADOW_COLOR: Color = Color(0.12, 0.12, 0.16)  # tint of a `shadow_layers` character before the conversation starts
-const SHADOW_LIFT_SECONDS: float = 1.2
 const CHOICE_ALPHA: Dictionary = {"normal": 0.3, "hover": 0.55, "pressed": 0.7, "focus": 0.3}
 
 var _dialogue_nodes: Dictionary = {}
@@ -81,18 +66,12 @@ var _bubble: Control
 var _choices_bubble: TextureRect
 var _scene_overlay: TextureRect
 var _start_layers: Array[TextureRect] = []
-var _effect_player: AudioStreamPlayer
-var _effect_cut: Tween
-var _pulse_layer: TextureRect
-var _pulse_image: Image
-var _pulse_tween: Tween
-var _sparkles: CPUParticles2D
-var _sparkle_run: int = 0
 var _bubble_text: RichTextLabel
 var _unicorn: TextureRect
 var _hint_badge: HintBadge
 var _choices_scroll: ScrollContainer
 var _choices_box: VBoxContainer
+var _fx := CharacterFx.new()
 var _bats: BatFlock  # the vampire's scene only
 var _outcome_panel: PanelContainer
 var _outcome_label: RichTextLabel
@@ -118,6 +97,7 @@ func _make_layer(texture: Texture2D) -> TextureRect:
 
 
 func _build_ui(data: Dictionary) -> void:
+	add_child(_fx)
 	_background = _make_layer(load(data.get("start_scene", "")) as Texture2D)
 	_background.mouse_filter = Control.MOUSE_FILTER_STOP
 	_background.gui_input.connect(_on_background_input)
@@ -131,13 +111,7 @@ func _build_ui(data: Dictionary) -> void:
 		var layer := _make_layer(load(layer_path) as Texture2D)
 		layer.set_meta("path", layer_path)
 		layer.set_meta("persistent", layer_path in data.get("persistent_layers", []))
-		if layer_path in data.get("pulse_layers", []):
-			_pulse_layer = layer
-			_pulse_image = (layer.texture as Texture2D).get_image()
-			_shimmer(layer)
-		if data.get("blink_layers", {}).has(layer_path):
-			_blink(layer, load(data["blink_layers"][layer_path]) as Texture2D)
-		layer.set_meta("shadowed", layer_path in data.get("shadow_layers", []))
+		_fx.add_layer(layer, layer_path, data)
 		add_child(layer)
 		_start_layers.append(layer)
 
@@ -295,19 +269,6 @@ func _apply_expression(node_data: Dictionary) -> void:
 			layer.texture = load(node_data.get("expression", base_path)) as Texture2D
 
 
-## `shadow_layers` stay in shadow while the opening node shows; the shadow lifts once the conversation moves on.
-func _update_shadow(node_key: String) -> void:
-	var in_shadow: bool = node_key == GameState.get_selected_character().get("start_node", "start")
-	var target: Color = SHADOW_COLOR if in_shadow else Color.WHITE
-	for layer in _start_layers:
-		if not layer.get_meta("shadowed", false) or layer.modulate == target:
-			continue
-		if in_shadow or not layer.is_inside_tree():
-			layer.modulate = target
-		else:
-			create_tween().tween_property(layer, "modulate", target, SHADOW_LIFT_SECONDS)
-
-
 ## Voiceover clip of the selected character for a dialogue node key or a quest clip name.
 func _voice_path(clip: String) -> String:
 	return VOICE_PATH % [Localization.language, GameState.selected_character_id, clip]
@@ -321,7 +282,7 @@ func show_dialogue_node(node_key: String) -> void:
 	var node_data: Dictionary = _dialogue_nodes[node_key]
 	_current_node = node_data
 	_apply_expression(node_data)
-	_update_shadow(node_key)
+	_fx.set_shadow(node_key == GameState.get_selected_character().get("start_node", "start"))
 	if not node_data.get("choices", []).is_empty():
 		GameState.dialogue_progress[GameState.selected_character_id] = node_key
 	else:
@@ -332,7 +293,7 @@ func show_dialogue_node(node_key: String) -> void:
 		return
 	_showing_scene = false
 	if node_data.has("effect"):
-		_play_effect(load(node_data["effect"]) as AudioStream, EFFECT_SECONDS)
+		_fx.play_effect(load(node_data["effect"]) as AudioStream, EFFECT_SECONDS)
 	_show_line(true)
 
 
@@ -578,7 +539,7 @@ func _play_scene_change(node_data: Dictionary) -> void:
 	if happy:
 		_add_sparkles()
 	if node_data.has("scene_sound"):
-		_play_effect(load(node_data["scene_sound"]) as AudioStream)
+		_fx.play_effect(load(node_data["scene_sound"]) as AudioStream)
 	var wash_out := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	wash_out.tween_property(glow, "modulate:a", 0.0, SCENE_WASH_OUT)
 	wash_out.parallel().tween_property(_outcome_panel, "modulate:a", 1.0, SCENE_WASH_OUT).set_delay(0.3)
@@ -587,21 +548,6 @@ func _play_scene_change(node_data: Dictionary) -> void:
 	if not vanish_path.is_empty():
 		await _vanish_into(scene_path)
 	_scene_only = true
-
-
-## Plays a sound owned by this scene, so leaving the conversation also ends it; a positive max_seconds cuts it short. One effect at a time:
-## a new one replaces the one still playing.
-func _play_effect(stream: AudioStream, max_seconds: float = 0.0) -> void:
-	if _effect_cut:
-		_effect_cut.kill()
-	if _effect_player == null:
-		_effect_player = AudioStreamPlayer.new()
-		add_child(_effect_player)
-	_effect_player.stream = stream
-	_effect_player.play()
-	if max_seconds > 0.0:
-		_effect_cut = create_tween()
-		_effect_cut.tween_callback(_effect_player.stop).set_delay(max_seconds)
 
 
 ## Holds the art the scene opened on, then fades it out and fades in the final scene art.
@@ -623,7 +569,7 @@ func _add_sparkles() -> void:
 	sparkles.amount = 70
 	sparkles.lifetime = SPARKLE_LIFETIME
 	sparkles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	sparkles.emission_rect_extents = GLINT_SPREAD_EXTENTS
+	sparkles.emission_rect_extents = SPARKLE_EXTENTS
 	sparkles.direction = Vector2.UP
 	sparkles.spread = 25.0
 	sparkles.gravity = Vector2.ZERO
@@ -641,91 +587,9 @@ func _add_sparkles() -> void:
 
 func _on_background_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_try_pulse(event.position)
+		_fx.try_pulse(event.position)
 	if _scene_only and event is InputEventMouseButton and event.pressed:
 		_leave_conversation()
-
-
-## Briefly shows `closed_eyes` over the layer at random intervals, for as long as the scene lives.
-func _blink(layer: TextureRect, closed_eyes: Texture2D) -> void:
-	var lids := _make_layer(closed_eyes)
-	lids.visible = false
-	layer.add_child(lids)
-	while is_inside_tree():
-		await get_tree().create_timer(randf_range(BLINK_GAP.x, BLINK_GAP.y)).timeout
-		lids.visible = true
-		await get_tree().create_timer(BLINK_TIME).timeout
-		lids.visible = false
-
-
-## A slow glint that tells the player the layer can be clicked.
-func _shimmer(layer: TextureRect) -> void:
-	var glint := create_tween().set_loops().set_trans(Tween.TRANS_SINE)
-	glint.tween_property(layer, "self_modulate", SHIMMER_COLOR, SHIMMER_TIME)
-	glint.tween_property(layer, "self_modulate", Color.WHITE, SHIMMER_TIME)
-
-
-## Pulsates the clickable layer for 3 seconds when its opaque pixels are clicked.
-func _try_pulse(pos: Vector2) -> void:
-	if _pulse_layer == null or not _pulse_layer.visible or _pulse_image == null:
-		return
-	var local := pos - _pulse_layer.global_position
-	var scale_f := maxf(_pulse_layer.size.x / _pulse_image.get_width(), _pulse_layer.size.y / _pulse_image.get_height())
-	var offset := (_pulse_layer.size - _pulse_image.get_size() * scale_f) / 2.0
-	var px := Vector2i((local - offset) / scale_f)
-	if px.x < 0 or px.y < 0 or px.x >= _pulse_image.get_width() or px.y >= _pulse_image.get_height():
-		return
-	if _pulse_image.get_pixelv(px).a < 0.1:
-		return
-	var bounds := _pulse_image.get_used_rect()
-	_pulse_layer.pivot_offset = (Vector2(bounds.get_center()) * scale_f) + offset
-	if _pulse_tween:
-		_pulse_tween.kill()
-	_pulse_tween = create_tween()
-	_pulse_tween.tween_method(func(t: float) -> void:
-		var k := 1.0 + PULSE_AMPLITUDE * sin(t * TAU * PULSE_WAVES)
-		_pulse_layer.scale = Vector2(k, k), 0.0, 1.0, PULSE_SECONDS)
-	_pulse_tween.tween_callback(func() -> void: _pulse_layer.scale = Vector2.ONE)
-	_emit_sparkles(_pulse_layer.global_position + _pulse_layer.pivot_offset, bounds.size * scale_f)
-
-
-## A few soft golden sparkles drifting off the cat while it pulses.
-func _emit_sparkles(center: Vector2, extent: Vector2) -> void:
-	if _sparkles == null:
-		var tex := GradientTexture2D.new()
-		tex.fill = GradientTexture2D.FILL_RADIAL
-		tex.fill_from = Vector2(0.5, 0.5)
-		tex.fill_to = Vector2(0.5, 0.0)
-		tex.width = 16
-		tex.height = 16
-		var grad := Gradient.new()
-		grad.colors = PackedColorArray([Color(1, 0.95, 0.6, 1), Color(1, 0.85, 0.4, 0)])
-		tex.gradient = grad
-		_sparkles = CPUParticles2D.new()
-		_sparkles.texture = tex
-		_sparkles.amount = GLINT_COUNT
-		_sparkles.lifetime = GLINT_LIFETIME
-		_sparkles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-		_sparkles.direction = Vector2.UP
-		_sparkles.spread = GLINT_SPREAD
-		_sparkles.gravity = Vector2.ZERO
-		_sparkles.initial_velocity_min = GLINT_SPEED.x
-		_sparkles.initial_velocity_max = GLINT_SPEED.y
-		_sparkles.scale_amount_min = GLINT_SIZE.x
-		_sparkles.scale_amount_max = GLINT_SIZE.y
-		var fade := Gradient.new()
-		fade.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
-		_sparkles.color_ramp = fade
-		add_child(_sparkles)
-	_sparkles.position = center
-	_sparkles.emission_rect_extents = extent * GLINT_AREA
-	_sparkles.emitting = false
-	_sparkles.emitting = true
-	_sparkle_run += 1
-	var run := _sparkle_run
-	get_tree().create_timer(PULSE_SECONDS).timeout.connect(func() -> void:
-		if run == _sparkle_run:
-			_sparkles.emitting = false)
 
 
 func _exit_tree() -> void:
