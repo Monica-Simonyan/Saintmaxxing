@@ -120,8 +120,8 @@ func _wait_for_see_changes() -> void:
 	var retranslate := func() -> void: button.text = Localization.t("map.see-changes")
 	Localization.language_changed.connect(retranslate)
 	create_tween().tween_property(veil, "modulate:a", 1.0, VEIL_FADE)
+	button.tree_exited.connect(func() -> void: Localization.language_changed.disconnect(retranslate))
 	await button.pressed
-	Localization.language_changed.disconnect(retranslate)
 	veil.queue_free()
 
 

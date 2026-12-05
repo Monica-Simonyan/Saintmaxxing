@@ -130,6 +130,7 @@ const ALL: Dictionary = {
 		"dialogue": {
 			"start": {
 				"text": "witch.start",
+				"effect": CHAIN_RATTLE,
 				"choices": [
 					{"label": "witch.start.choice-1", "next": "w1"},
 					{"label": "witch.start.choice-2", "next": "w1"},

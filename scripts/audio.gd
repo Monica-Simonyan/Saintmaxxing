@@ -56,9 +56,11 @@ func is_muted() -> bool:
 	return AudioServer.is_bus_mute(AudioServer.get_bus_index(MUSIC_BUS))
 
 
-## Plays one narrator clip at a time; a missing file (e.g. a language without a voice) stays silent.
-func play_narration(path: String) -> void:
+## Plays one narrator clip at a time, at `speed` times normal (pitch rises with it); a missing file
+## (e.g. a language without a voice) stays silent.
+func play_narration(path: String, speed: float = 1.0) -> void:
 	_narration_player.stop()
+	_narration_player.pitch_scale = speed
 	var has_voice: bool = ResourceLoader.exists(path)
 	if has_voice:
 		_narration_player.stream = load(path) as AudioStream

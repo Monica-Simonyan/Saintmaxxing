@@ -20,6 +20,7 @@ const OUTLINE_COLOR: Color = Color(0.05, 0.02, 0.08)
 const SCORE_FONT_SIZE: int = 11
 const SCORE_OUTLINE_SIZE: int = 4
 const TOOLTIP_MARGIN: float = 8.0
+const NARRATION_SPEED: float = 1.1
 const NARRATION_PATH: String = "res://assets/audio/narration/%s/%s.wav"  # language, stat id
 const TOUR_SHADE: Color = Color(0.0, 0.0, 0.0, 0.6)
 const TOUR_UNLIT: Color = Color(1.0, 1.0, 1.0, 0.3)
@@ -44,6 +45,7 @@ var _showing_popups: bool = false
 var _tour_shade: ColorRect
 var _tour_hint: Label
 var _touring: bool = false
+var _tour_id: int = 0  # changes whenever a tour starts or ends, so a stale tour loop can tell it was cut short
 
 signal _tour_advanced
 
@@ -111,6 +113,7 @@ func play_intro_tour() -> void:
 	if _touring:
 		return
 	_touring = true
+	_tour_id += 1
 	_tour_shade = ColorRect.new()
 	_tour_shade.color = TOUR_SHADE
 	_tour_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -131,14 +134,17 @@ func play_intro_tour() -> void:
 		var box: Control = _stat_boxes[stat["id"]]
 		box.modulate = TOUR_UNLIT
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tour_id: int = _tour_id
 	for stat in STATS:
-		if not _touring:
-			break
 		(_stat_boxes[stat["id"]] as Control).modulate = TOUR_LIT
 		await _show_tooltip(_stat_boxes[stat["id"]], stat["id"])
+		if tour_id != _tour_id:
+			return  # the tour was cut short (e.g. a restart) while waiting; _end_tour already reset everything
 		_place_tour_hint()
-		Audio.play_narration(NARRATION_PATH % [Localization.language, stat["id"]])
+		Audio.play_narration(NARRATION_PATH % [Localization.language, stat["id"]], NARRATION_SPEED)
 		await _tour_advanced
+		if tour_id != _tour_id:
+			return
 		(_stat_boxes[stat["id"]] as Control).modulate = TOUR_UNLIT
 	_end_tour()
 
@@ -162,6 +168,7 @@ func _end_tour() -> void:
 	if not _touring:
 		return
 	_touring = false
+	_tour_id += 1
 	Audio.stop_narration()
 	_tour_shade.queue_free()
 	_tour_hint.queue_free()
