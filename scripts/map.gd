@@ -6,6 +6,14 @@ const TAG_FONT_SIZE: int = 22
 const TAG_TEXT_COLOR: Color = Color(0.3, 0.16, 0.08)
 const TAG_PADDING: Vector2 = Vector2(30, 14)
 const HOVER_SCALE: float = 1.08
+const REVEAL_DELAY: float = 0.8  # pause on the unchanged map before a change appears
+const REVEAL_FLASH_COLOR: Color = Color(1.0, 0.97, 0.85, 0.9)
+const REVEAL_FLASH_IN: float = 0.25
+const REVEAL_FLASH_OUT: float = 1.0
+const VEIL_COLOR: Color = Color(1.0, 1.0, 1.0, 0.35)  # light enough to keep the map changes visible
+const VEIL_FADE: float = 0.8
+const CHANGES_BUTTON_FONT_SIZE: int = 28
+const CHANGES_BUTTON_BOTTOM: float = 30.0  # gap between the button and the screen bottom
 # Each house sprite and its top-left corner in map-image pixels, where it was painted onto the map.
 const HOUSES: Dictionary = {
 	"priest": {"texture": preload("res://assets/map/house_priest.png"), "position": Vector2(226, 19)},
@@ -17,6 +25,7 @@ const HOUSES: Dictionary = {
 var _map: TextureRect
 var _tags: Dictionary = {}  # character_id -> Button
 var _houses: Dictionary = {}  # character_id -> MapHouse
+var _unrevealed: Array[TextureRect] = []  # overlays of conversations the player has not yet seen change the map
 
 
 func _ready() -> void:
@@ -48,14 +57,21 @@ func _ready() -> void:
 	resized.connect(_place_tags)
 	_place_tags()
 	Localization.language_changed.connect(_apply_language)
+	_open_scroll_after_reveal()
+
+
+## Lets the player watch new map changes appear, then opens the intro or ending scroll if one is due.
+func _open_scroll_after_reveal() -> void:
+	await _reveal_new_outcomes()
 	if GameState.all_conversations_completed():
+		await _wait_for_see_changes()
 		_show_scroll(TownNews.compose, PauseMenu.show_ending, TownNews.voice_paths())
 	elif not GameState.map_intro_shown:
 		GameState.map_intro_shown = true
 		_show_scroll(func() -> String: return Localization.t("scroll.intro"), StatsHud.play_intro_tour)
 
 
-## Paints each finished conversation's `outcome_overlays` art over the map.
+## Paints each finished conversation's `outcome_overlays` art over the map; changes not yet seen start hidden.
 func _add_outcome_overlays() -> void:
 	for character_id in GameState.CHARACTER_ORDER:
 		var outcome: String = GameState.conversation_outcomes.get(character_id, "")
@@ -68,7 +84,61 @@ func _add_outcome_overlays() -> void:
 		overlay.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		overlay.texture = load(path) as Texture2D
+		if not GameState.revealed_outcomes.get(character_id, false):
+			overlay.modulate.a = 0.0
+			overlay.set_meta("character_id", character_id)
+			_unrevealed.append(overlay)
 		add_child(overlay)
+
+
+## Flashes each unseen change onto the map one after another.
+func _reveal_new_outcomes() -> void:
+	if _unrevealed.is_empty():
+		return
+	await get_tree().create_timer(REVEAL_DELAY).timeout
+	for overlay in _unrevealed:
+		await _flash_in(overlay)
+		GameState.revealed_outcomes[overlay.get_meta("character_id")] = true
+	_unrevealed.clear()
+
+
+## Veils the finished map and waits for the player to press "See town changes".
+func _wait_for_see_changes() -> void:
+	var veil := ColorRect.new()
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.color = VEIL_COLOR
+	veil.modulate.a = 0.0
+	add_child(veil)
+	var button := Button.new()
+	MenuButtonStyle.apply(button, CHANGES_BUTTON_FONT_SIZE)
+	button.text = Localization.t("map.see-changes")
+	button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	button.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	button.offset_bottom = -CHANGES_BUTTON_BOTTOM
+	veil.add_child(button)
+	var retranslate := func() -> void: button.text = Localization.t("map.see-changes")
+	Localization.language_changed.connect(retranslate)
+	create_tween().tween_property(veil, "modulate:a", 1.0, VEIL_FADE)
+	await button.pressed
+	Localization.language_changed.disconnect(retranslate)
+	veil.queue_free()
+
+
+## A warm flash that covers the swap of the overlay and then fades away.
+func _flash_in(overlay: TextureRect) -> void:
+	var flash := ColorRect.new()
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.color = REVEAL_FLASH_COLOR
+	flash.modulate.a = 0.0
+	add_child(flash)
+	var tween := create_tween()
+	tween.tween_property(flash, "modulate:a", 1.0, REVEAL_FLASH_IN)
+	tween.tween_callback(func() -> void: overlay.modulate.a = 1.0)
+	tween.tween_property(flash, "modulate:a", 0.0, REVEAL_FLASH_OUT)
+	await tween.finished
+	flash.queue_free()
 
 
 ## Re-translates the map tags.

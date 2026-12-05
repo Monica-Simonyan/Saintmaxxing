@@ -15,6 +15,7 @@ const EAT_SOUND: AudioStream = preload("res://assets/audio/glitter_eat.mp3")
 const PELLET_SOUND: AudioStream = preload("res://assets/audio/pellet_eat.mp3")
 const GEM_SOUND: AudioStream = preload("res://assets/audio/gem_eat.mp3")
 const UNICORN_TEXTURE: Texture2D = preload("res://assets/characters/unicorn/unicorn.png")
+const TEARS_TEXTURE: Texture2D = preload("res://assets/characters/unicorn/unicorn_tears.png")  # same framing as the unicorn art
 
 # --- Unicorn ---
 const MAX_HITS: int = 3
@@ -29,6 +30,7 @@ const CHOMP_PULSE: float = 1.12
 const CHOMP_PULSE_SECONDS: float = 0.1
 const HURT_SECONDS: float = 1.6  # the unicorn blinks and can't be caught after a reset
 const HURT_FREEZE_SECONDS: float = 0.9
+const TEARS_SECONDS: float = 2.0  # how long the tears stay on his face after a bite
 const HURT_BLINK_SECONDS: float = 0.07
 
 # --- Teeth ---
@@ -115,6 +117,7 @@ var _pulse_view: MazePulse
 var _unicorn: TextureRect
 var _unicorn_walker: Walker = Walker.new()
 var _unicorn_tween: Tween
+var _tears: TextureRect
 var _enemies: Array[Enemy] = []
 var _wanted: Vector2i = Vector2i.ZERO  # the direction the player last asked for
 var _hud: QuestHud
@@ -322,6 +325,13 @@ func _make_unicorn() -> TextureRect:
 	unicorn.pivot_offset = unicorn.size / 2.0
 	unicorn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_maze.add_child(unicorn)
+	_tears = TextureRect.new()
+	_tears.texture = TEARS_TEXTURE
+	_tears.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tears.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_tears.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tears.hide()
+	unicorn.add_child(_tears)
 	_unicorn_walker.arrived.connect(_on_unicorn_arrived)
 	return unicorn
 
@@ -618,6 +628,7 @@ func _on_hit(enemy: Enemy) -> void:
 	_burst(_walker_position(_unicorn_walker), HIT_COLOR, BURST_COUNT)
 	_vanish_copy(enemy)
 	_hiss.play()
+	_show_tears()
 	if _hits >= MAX_HITS:
 		_over = true
 		_save_best()
@@ -632,6 +643,13 @@ func _on_hit(enemy: Enemy) -> void:
 	_freeze_left = HURT_FREEZE_SECONDS
 	_place_actors()
 	_blink_unicorn()
+
+
+## Tears (and a few drops of blood) over the unicorn's face; they follow his facing and fade with his blink.
+func _show_tears() -> void:
+	_tears.flip_h = _unicorn.flip_h
+	_tears.show()
+	get_tree().create_timer(TEARS_SECONDS).timeout.connect(_tears.hide)
 
 
 ## A stand-in for the catching teeth that pulses and fades while the real ones go back to the den.
@@ -795,6 +813,7 @@ func _start_round() -> void:
 	_hurt_left = 0.0
 	_freeze_left = 0.0
 	_unicorn.modulate = Color.WHITE
+	_tears.hide()
 	for enemy in _enemies:
 		enemy.sprite.queue_free()
 	_enemies.clear()

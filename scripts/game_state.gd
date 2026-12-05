@@ -40,6 +40,7 @@ var selected_character_id: String = "priest"
 var completed_conversations: Dictionary = {}
 var conversation_outcomes: Dictionary = {}  # character_id -> "converted" or "spared"
 var map_intro_shown: bool = false
+var revealed_outcomes: Dictionary = {}  # character_id -> true once the map has shown that conversation's change
 # Progress kept while the player steps away (back button, quest); cleared by reset_state().
 var dialogue_progress: Dictionary = {}  # character id -> dialogue node key
 var completed_quests: Dictionary = {}  # character id -> true once their quest is won
@@ -70,6 +71,7 @@ func reset_state() -> void:
 	completed_conversations = {}
 	conversation_outcomes = {}
 	map_intro_shown = false
+	revealed_outcomes = {}
 	_quest_deck = []
 	dialogue_progress = {}
 	completed_quests = {}

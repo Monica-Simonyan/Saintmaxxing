@@ -27,6 +27,8 @@ Follow this for every new character so they all behave and look alike.
 	"start_scene": "res://assets/characters/harlot/harlot_pure.png",    # illustrated layout: background
 	"start_layers": ["res://assets/characters/harlot/harlot_failed.png"],  # optional transparent layers over it
 	"persistent_layers": [],  # optional: start_layers that stay visible in the ending scenes (e.g. the priest)
+	"shadow_layers": [],  # optional: start_layer paths drawn dark during the start node, fading to normal on the first choice
+	"blink_layers": {},  # optional: start_layer path -> closed-eyes art drawn over it at random intervals (the witch's cat)
 	"bubble_texture": "res://assets/characters/priest/priest_bubble.png",  # optional: own cloud art; default is GameState.SPEECH_BUBBLE_TEXTURE
 	"expression_layer": "res://assets/characters/priest/priest.png",  # optional: start layer whose art nodes may swap via a node "expression" path (reverts on nodes without one)
 	"outcome_overlays": {"converted": "res://assets/map/church_good.png", "spared": "res://assets/map/church_bad.png"},  # optional: full-map art painted once the conversation ends

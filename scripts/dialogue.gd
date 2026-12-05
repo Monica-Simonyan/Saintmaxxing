@@ -44,9 +44,15 @@ const SPARKLE_LIFETIME: float = 2.2
 const SPARKLE_COLORS: PackedColorArray = [Color(1, 0.95, 0.75, 0.0), Color(1, 0.95, 0.75, 1.0), Color(1, 0.85, 0.95, 0.0)]
 const SPARKLE_OFFSETS: PackedFloat32Array = [0.0, 0.25, 1.0]
 const VOICE_PATH: String = "res://assets/audio/narration/%s/%s/%s.wav"  # language, character, node key
+const QUEST_INTRO_CLIP: String = "quest-intro"  # voiceover names next to the node clips
+const QUEST_SCROLL_CLIP: String = "quest-scroll"
 const EFFECT_SECONDS: float = 1.5  # how long a line's `effect` sound plays
 const SHIMMER_COLOR: Color = Color(1.5, 1.4, 1.1)
 const SHIMMER_TIME: float = 1.1
+const BLINK_GAP: Vector2 = Vector2(2.0, 5.0)  # shortest and longest wait between blinks, seconds
+const BLINK_TIME: float = 0.15
+const SHADOW_COLOR: Color = Color(0.12, 0.12, 0.16)  # tint of a `shadow_layers` character before the conversation starts
+const SHADOW_LIFT_SECONDS: float = 1.2
 const CHOICE_ALPHA: Dictionary = {"normal": 0.3, "hover": 0.55, "pressed": 0.7, "focus": 0.3}
 
 var _dialogue_nodes: Dictionary = {}
@@ -118,6 +124,9 @@ func _build_ui(data: Dictionary) -> void:
 			_pulse_layer = layer
 			_pulse_image = (layer.texture as Texture2D).get_image()
 			_shimmer(layer)
+		if data.get("blink_layers", {}).has(layer_path):
+			_blink(layer, load(data["blink_layers"][layer_path]) as Texture2D)
+		layer.set_meta("shadowed", layer_path in data.get("shadow_layers", []))
 		add_child(layer)
 		_start_layers.append(layer)
 
@@ -275,6 +284,24 @@ func _apply_expression(node_data: Dictionary) -> void:
 			layer.texture = load(node_data.get("expression", base_path)) as Texture2D
 
 
+## `shadow_layers` stay in shadow while the opening node shows; the shadow lifts once the conversation moves on.
+func _update_shadow(node_key: String) -> void:
+	var in_shadow: bool = node_key == GameState.get_selected_character().get("start_node", "start")
+	var target: Color = SHADOW_COLOR if in_shadow else Color.WHITE
+	for layer in _start_layers:
+		if not layer.get_meta("shadowed", false) or layer.modulate == target:
+			continue
+		if in_shadow or not layer.is_inside_tree():
+			layer.modulate = target
+		else:
+			create_tween().tween_property(layer, "modulate", target, SHADOW_LIFT_SECONDS)
+
+
+## Voiceover clip of the selected character for a dialogue node key or a quest clip name.
+func _voice_path(clip: String) -> String:
+	return VOICE_PATH % [Localization.language, GameState.selected_character_id, clip]
+
+
 func show_dialogue_node(node_key: String) -> void:
 	if not _dialogue_nodes.has(node_key):
 		_leave_conversation()
@@ -283,17 +310,18 @@ func show_dialogue_node(node_key: String) -> void:
 	var node_data: Dictionary = _dialogue_nodes[node_key]
 	_current_node = node_data
 	_apply_expression(node_data)
+	_update_shadow(node_key)
 	if not node_data.get("choices", []).is_empty():
 		GameState.dialogue_progress[GameState.selected_character_id] = node_key
 	else:
 		GameState.dialogue_progress.erase(GameState.selected_character_id)
 		GameState.finish_conversation("converted" if node_data.get("converted", false) else "spared")
+	Audio.play_narration(_voice_path(node_key))
 	if _show_full_scene(node_data):
 		return
 	_showing_scene = false
 	if node_data.has("effect"):
 		_play_effect(load(node_data["effect"]) as AudioStream, EFFECT_SECONDS)
-	Audio.play_narration(VOICE_PATH % [Localization.language, GameState.selected_character_id, node_key])
 	_show_line(true)
 
 
@@ -356,9 +384,11 @@ func _show_quest_intro() -> void:
 	_quest_intro = QuestIntroPopup.new()
 	_quest_intro.setup(_cloud_tex, _choices_bubble.get_rect(), Localization.t(intro_key))
 	_quest_intro.started.connect(func() -> void:
+		Audio.stop_narration()
 		_quest_intro.queue_free()
 		_start_quest())
 	add_child(_quest_intro)
+	Audio.play_narration(_voice_path(QUEST_INTRO_CLIP))
 
 
 ## Maps a character's `hint_game` value to the QuestOverlay it opens.
@@ -395,7 +425,8 @@ func _show_quest_reward(game: QuestOverlay) -> void:
 	var key: String = game.reward_scroll_key()
 	if key.is_empty():
 		key = GameState.get_selected_character().get("quest_scroll", "")
-	var scroll := StoryScroll.new(func() -> String: return Localization.t(key), "scroll.return")
+	var voice: Array[String] = [_voice_path(QUEST_SCROLL_CLIP)]
+	var scroll := StoryScroll.new(func() -> String: return Localization.t(key), "scroll.return", voice)
 	scroll.dismissed.connect(func() -> void:
 		scroll.queue_free()
 		game.queue_free()
@@ -521,8 +552,10 @@ func _play_scene_change(node_data: Dictionary) -> void:
 	else:
 		_background.texture = load(scene_path) as Texture2D
 		_scene_overlay.visible = false
+	# Persistent layers only stay when `scene` is drawn over the bare background; with a
+	# `scene_back` the overlay already contains the character, so keeping one would ghost behind it.
 	for layer in _start_layers:
-		layer.visible = layer.get_meta("persistent", false)
+		layer.visible = back_path.is_empty() and layer.get_meta("persistent", false)
 	_background.mouse_filter = Control.MOUSE_FILTER_STOP
 	for node in [_bubble, _choices_bubble, _unicorn, _hint_badge]:
 		node.visible = false
@@ -600,6 +633,18 @@ func _on_background_input(event: InputEvent) -> void:
 		_try_pulse(event.position)
 	if _scene_only and event is InputEventMouseButton and event.pressed:
 		_leave_conversation()
+
+
+## Briefly shows `closed_eyes` over the layer at random intervals, for as long as the scene lives.
+func _blink(layer: TextureRect, closed_eyes: Texture2D) -> void:
+	var lids := _make_layer(closed_eyes)
+	lids.visible = false
+	layer.add_child(lids)
+	while is_inside_tree():
+		await get_tree().create_timer(randf_range(BLINK_GAP.x, BLINK_GAP.y)).timeout
+		lids.visible = true
+		await get_tree().create_timer(BLINK_TIME).timeout
+		lids.visible = false
 
 
 ## A slow glint that tells the player the layer can be clicked.

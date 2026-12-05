@@ -120,6 +120,7 @@ const ALL: Dictionary = {
 		"expression_layer": "res://assets/characters/witch/witch_start.png",
 		"mist": true,
 		"pulse_layers": ["res://assets/characters/witch/witch_cat.png"],
+		"blink_layers": {"res://assets/characters/witch/witch_cat.png": "res://assets/characters/witch/witch_cat_blink.png"},  # layer -> art drawn over it while it blinks
 		"outcome_overlays": {"converted": "res://assets/map/hut_good.png", "spared": "res://assets/map/hut_bad.png"},
 		"bubble_texture": "res://assets/characters/witch/witch_bubble.png",
 		"bubble_region": Rect2(0, 0, 915, 322),
@@ -250,6 +251,7 @@ const ALL: Dictionary = {
 		"start_scene": "res://assets/characters/vampire/vampire_room.png",
 		"start_layers": ["res://assets/characters/vampire/vampire.png", "res://assets/characters/vampire/vampire_prisoner.png"],
 		"expression_layer": "res://assets/characters/vampire/vampire.png",
+		"shadow_layers": ["res://assets/characters/vampire/vampire_prisoner.png"],  # the chained prisoner is dark until the first choice
 		# Convincing the vampire is the bad ending: he turns vigilante and the justice stat falls.
 		"outcome_overlays": {"converted": "res://assets/map/castle_bad.png", "spared": "res://assets/map/castle_good.png"},
 		"bubble_texture": "res://assets/characters/vampire/vampire_bubble.png",
@@ -354,9 +356,10 @@ const ALL: Dictionary = {
 			"spared": {"love": 25},
 		},
 		"start_node": "start",
+		"expression_layer": "res://assets/characters/harlot/harlot.png",  # nodes with "expression" swap this layer's art
 		"start_scene": "res://assets/characters/harlot/harlot_pure.png",
 		"start_layers": [
-			"res://assets/characters/harlot/harlot_failed.png",
+			"res://assets/characters/harlot/harlot.png",
 			"res://assets/characters/harlot/harlot_couple.png",
 		],
 		"dialogue": {
@@ -389,6 +392,7 @@ const ALL: Dictionary = {
 			},
 			"n11": {
 				"text": "harlot.n11",
+				"expression": "res://assets/characters/harlot/harlot_failed.png",
 				"choices": [
 					{"label": "harlot.n11.choice-1", "next": "n13", "helps": true},
 					{"label": "harlot.n11.choice-2", "next": "n34"},
@@ -412,6 +416,7 @@ const ALL: Dictionary = {
 			},
 			"n17": {
 				"text": "harlot.n17",
+				"expression": "res://assets/characters/harlot/harlot_failed.png",
 				"choices": [
 					{"label": "harlot.n17.choice-1", "next": "n19"},
 					{"label": "harlot.n17.choice-2", "next": "n22"},
@@ -465,6 +470,7 @@ const ALL: Dictionary = {
 			},
 			"n34": {
 				"text": "harlot.n34",
+				"expression": "res://assets/characters/harlot/harlot_smirk.png",
 				"choices": [
 					{"label": "harlot.n34.choice-1", "next": "n35"},
 				],
