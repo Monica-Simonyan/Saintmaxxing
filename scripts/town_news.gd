@@ -3,7 +3,8 @@ class_name TownNews
 
 # Reading order; keys scroll.news.<stat>-up/-down. A stat that ended exactly at its start adds nothing.
 const ORDER: Array[String] = ["justice", "faith", "magic", "love"]
-const VOICE_PATH: String = "res://assets/audio/narration/%s/news_%s.wav"  # language, "<stat>-<up|down>"
+const VOICE_PATH: String = "res://assets/audio/narration/%s/news_%s.wav"  # language, "<stat>_<up|down>" or HEADLINE_CLIP
+const HEADLINE_CLIP: String = "headline"
 
 
 ## The headline plus a paragraph for every stat that moved.
@@ -14,11 +15,14 @@ static func compose() -> String:
 	return "\n".join(paragraphs)
 
 
-## Voice clips for the paragraphs in reading order; paragraphs without a recording are skipped.
+## Voice clips for the headline and then the paragraphs in reading order; parts without a recording are skipped.
 static func voice_paths() -> Array[String]:
-	var paths: Array[String] = []
+	var clips: Array[String] = [HEADLINE_CLIP]
 	for key in _story_keys():
-		var path: String = VOICE_PATH % [Localization.language, key.replace("-", "_")]
+		clips.append(key.replace("-", "_"))
+	var paths: Array[String] = []
+	for clip in clips:
+		var path: String = VOICE_PATH % [Localization.language, clip]
 		if ResourceLoader.exists(path):
 			paths.append(path)
 	return paths

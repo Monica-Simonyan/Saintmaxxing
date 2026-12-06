@@ -13,6 +13,7 @@ const REVEAL_FLASH_OUT: float = 1.0
 const VEIL_COLOR: Color = Color(1.0, 1.0, 1.0, 0.35)  # light enough to keep the map changes visible
 const VEIL_FADE: float = 0.8
 const CHANGES_BUTTON_FONT_SIZE: int = 28
+const INTRO_VOICE_PATH: String = "res://assets/audio/narration/%s/intro.wav"  # language
 const CHANGES_BUTTON_BOTTOM: float = 30.0  # gap between the button and the screen bottom
 # Each house sprite and its top-left corner in map-image pixels, where it was painted onto the map.
 const HOUSES: Dictionary = {
@@ -68,7 +69,11 @@ func _open_scroll_after_reveal() -> void:
 		_show_scroll(TownNews.compose, PauseMenu.show_ending, TownNews.voice_paths())
 	elif not GameState.map_intro_shown:
 		GameState.map_intro_shown = true
-		_show_scroll(func() -> String: return Localization.t("scroll.intro"), StatsHud.play_intro_tour)
+		var voice: Array[String] = []
+		var intro_voice: String = INTRO_VOICE_PATH % Localization.language
+		if ResourceLoader.exists(intro_voice):
+			voice.append(intro_voice)
+		_show_scroll(func() -> String: return Localization.t("scroll.intro"), StatsHud.play_intro_tour, voice)
 
 
 ## Paints each finished conversation's `outcome_overlays` art over the map; changes not yet seen start hidden.
