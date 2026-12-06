@@ -92,7 +92,7 @@ func show_hint(tip_key: String, animate: bool) -> void:
 	_icon.mouse_filter = Control.MOUSE_FILTER_STOP if is_ready and clickable else Control.MOUSE_FILTER_IGNORE
 	_icon.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if is_ready and clickable else Control.CURSOR_ARROW
 	_icon.focus_mode = Control.FOCUS_ALL if is_ready and clickable else Control.FOCUS_NONE
-	_hide_tip()
+	hide_tip()
 	if _flip_tween and _flip_tween.is_running():
 		_flip_tween.kill()
 	var target: Texture2D = READY_ICON if is_ready else ICON
@@ -110,7 +110,7 @@ func show_hint(tip_key: String, animate: bool) -> void:
 
 func _input(event: InputEvent) -> void:
 	if _tip.visible and event is InputEventMouseButton and event.pressed:
-		_hide_tip()
+		hide_tip()
 
 
 func _on_icon_input(event: InputEvent) -> void:
@@ -134,7 +134,8 @@ func _show_tip() -> void:
 	_tip_tween.tween_property(_tip, "scale", Vector2.ONE, TIP_POP_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func _hide_tip() -> void:
+## Fades the tooltip out; a new line calls this so a note about the last one does not linger.
+func hide_tip() -> void:
 	if _tip_tween:
 		_tip_tween.kill()
 	if not _tip.visible:

@@ -54,6 +54,7 @@ var _current_choices: Array = []
 var _cloud_tex: AtlasTexture
 var _quest_intro: QuestIntroPopup
 var _locked: bool = false  # a pending quest hides the choices behind a lock
+var _helps_only: bool = false  # after a game only the helpful choice is left on its line
 var _typewriter_tween: Tween
 var _scene_only: bool = false
 var _current_node: Dictionary = {}
@@ -109,6 +110,8 @@ func _build_ui(data: Dictionary) -> void:
 		add_child(PoisonMist.new())
 	if data.get("sparkles", false):
 		add_child(SpiralSparkles.new())
+	if data.get("hearts", false):
+		add_child(FloatingHearts.new())
 
 	# Optional transparent layers stacked over the background during the conversation.
 	for layer_path in data.get("start_layers", []):
@@ -249,7 +252,7 @@ func _build_outcome_panel(text_on_top: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if SceneTransition.is_transitioning():
+	if SceneTransition.is_transitioning() or _is_quest_open():
 		return
 	if _scene_only and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -297,6 +300,8 @@ func show_dialogue_node(node_key: String) -> void:
 
 	var node_data: Dictionary = _dialogue_nodes[node_key]
 	_current_node = node_data
+	_helps_only = false
+	_hint_badge.hide_tip()
 	_apply_expression(node_data)
 	_fx.set_shadow(node_key == GameState.get_selected_character().get("start_node", "start"))
 	if not node_data.get("choices", []).is_empty():
@@ -317,6 +322,10 @@ func show_dialogue_node(node_key: String) -> void:
 func _show_line(animate: bool, animate_hint: bool = animate) -> void:
 	var line_text: String = Localization.t(_current_node.get("text", ""))
 	_current_choices = _current_node.get("choices", [])
+	if _helps_only:
+		var helpful: Array = _current_choices.filter(func(choice: Dictionary) -> bool: return choice.get("helps", false))
+		if not helpful.is_empty():
+			_current_choices = helpful
 	if _typewriter_tween and _typewriter_tween.is_running():
 		_typewriter_tween.kill()
 	_bubble_text.text = line_text
@@ -325,7 +334,7 @@ func _show_line(animate: bool, animate_hint: bool = animate) -> void:
 	var quest_pending: bool = _hint_badge.clickable and not GameState.is_quest_complete(GameState.selected_character_id) and _current_choices.any(func(choice: Dictionary) -> bool: return choice.get("helps", false))
 	_locked = quest_pending
 	_rebuild_choices()
-	_hint_badge.show_hint(_hint_tip_key(quest_pending), animate_hint)
+	_hint_badge.show_hint(_hint_tip_key(quest_pending), animate_hint and (quest_pending or _helps_only))
 	# Size the choices cloud as soon as the buttons have laid out, not after the (slower) text fit.
 	await get_tree().process_frame
 	_fit_choices_cloud()
@@ -339,12 +348,12 @@ func _show_line(animate: bool, animate_hint: bool = animate) -> void:
 		_typewriter_tween.tween_property(_bubble_text, "visible_ratio", 1.0, duration)
 
 
-## The tooltip of the hint icon: the quest to beat, a finished quest that can go on, or none.
+## The tooltip of the hint icon: the quest to beat, a finished quest that can be replayed, or none.
 func _hint_tip_key(quest_pending: bool) -> String:
 	if quest_pending:
 		return "ui.hint-ready"
 	if _can_replay_quest():
-		return "ui.hint-continue"
+		return "ui.hint-replay"
 	return ""
 
 
@@ -364,8 +373,13 @@ func _on_hint_pressed() -> void:
 		_show_quest_intro()
 
 
+## A quest owns the screen: nothing of the conversation behind it may react.
+func _is_quest_open() -> bool:
+	return not get_tree().get_nodes_in_group(GameState.QUEST_GROUP).is_empty()
+
+
 func _show_quest_intro() -> void:
-	if is_instance_valid(_quest_intro):
+	if is_instance_valid(_quest_intro) or _is_quest_open():
 		return
 	var intro_key: String = GameState.get_selected_character().get("quest_intro", "")
 	if intro_key.is_empty():
@@ -397,6 +411,8 @@ func _create_quest_game(kind: String) -> QuestOverlay:
 
 
 func _start_quest() -> void:
+	if _is_quest_open():
+		return
 	var game: QuestOverlay = _create_quest_game(GameState.get_selected_character()["hint_game"])
 	game.won.connect(_show_quest_reward.bind(game))
 	if _bats:
@@ -410,7 +426,7 @@ func _start_quest() -> void:
 func _show_quest_reward(game: QuestOverlay) -> void:
 	if GameState.is_quest_complete(GameState.selected_character_id):
 		game.queue_free()
-		_show_line(false, true)
+		_return_from_quest()
 		return
 	var key: String = game.reward_scroll_key()
 	if key.is_empty():
@@ -421,8 +437,14 @@ func _show_quest_reward(game: QuestOverlay) -> void:
 		scroll.queue_free()
 		game.queue_free()
 		GameState.complete_quest(GameState.selected_character_id)
-		_show_line(false, true))
+		_return_from_quest())
 	add_child(scroll)
+
+
+## Back from a game: the line offers just the helpful choice, and the hint tooltip says it can be replayed.
+func _return_from_quest() -> void:
+	_helps_only = true
+	_show_line(false, true)
 
 
 ## Re-translates whatever is on screen without replaying the line.

@@ -350,6 +350,7 @@ const ALL: Dictionary = {
 	},
 	"brothel_worker": {
 		"id": "brothel_worker",
+		"hearts": true,  # tiny glowing hearts drift up like dust
 		"quest_intro": "harlot.quest-intro",
 		"hint_game": "dress",  # Rose's dress-up quest (work in progress)
 		"quest_scroll": "harlot.quest-scroll",

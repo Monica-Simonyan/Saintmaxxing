@@ -22,6 +22,8 @@ var _music_player: AudioStreamPlayer
 var _click_player: AudioStreamPlayer
 var _narration_player: AudioStreamPlayer
 var _duck_tween: Tween
+var _music_volume: float = 1.0  # the player's slider, 0..1
+var _duck_db: float = 0.0  # the extra dip while the narrator speaks
 var _music_tween: Tween
 
 
@@ -56,7 +58,7 @@ func _ready() -> void:
 
 ## Linear 0..1 volume of the "Master" (everything) or "Music" bus, saved between runs.
 func set_volume(bus: StringName, linear: float) -> void:
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus), linear_to_db(clampf(linear, 0.0, 1.0)))
+	_apply_volume(bus, linear)
 	var settings := ConfigFile.new()
 	settings.load(SETTINGS_PATH)
 	settings.set_value("audio", String(bus).to_lower(), clampf(linear, 0.0, 1.0))
@@ -64,7 +66,23 @@ func set_volume(bus: StringName, linear: float) -> void:
 
 
 func get_volume(bus: StringName) -> float:
+	if bus == MUSIC_BUS:
+		return _music_volume
 	return db_to_linear(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(bus)))
+
+
+func _apply_volume(bus: StringName, linear: float) -> void:
+	linear = clampf(linear, 0.0, 1.0)
+	if bus == MUSIC_BUS:
+		_music_volume = linear
+		_refresh_music_bus()
+	else:
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus), linear_to_db(linear))
+
+
+## The Music bus plays at the slider's level, lowered by the narration dip.
+func _refresh_music_bus() -> void:
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(MUSIC_BUS), linear_to_db(_music_volume) + _duck_db)
 
 
 func _load_settings() -> void:
@@ -73,7 +91,7 @@ func _load_settings() -> void:
 		return
 	for bus in [MASTER_BUS, MUSIC_BUS]:
 		var linear: float = settings.get_value("audio", String(bus).to_lower(), 1.0)
-		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus), linear_to_db(clampf(linear, 0.0, 1.0)))
+		_apply_volume(bus, linear)
 
 
 func _save(settings: ConfigFile) -> void:
@@ -102,11 +120,11 @@ func _duck_music(ducked: bool) -> void:
 	if _duck_tween:
 		_duck_tween.kill()
 	_duck_tween = create_tween()
-	var bus: int = AudioServer.get_bus_index(MUSIC_BUS)
 	var target_db: float = NARRATION_DUCK_DB if ducked else 0.0
-	var set_volume := func(db: float) -> void:
-		AudioServer.set_bus_volume_db(bus, db)
-	_duck_tween.tween_method(set_volume, AudioServer.get_bus_volume_db(bus), target_db, DUCK_FADE)
+	var set_duck := func(db: float) -> void:
+		_duck_db = db
+		_refresh_music_bus()
+	_duck_tween.tween_method(set_duck, _duck_db, target_db, DUCK_FADE)
 
 
 ## Fades to `stream` (a scene's own track), or back to the default exploration music if none is given.

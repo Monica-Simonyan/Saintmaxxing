@@ -21,6 +21,7 @@ var _retry_button: Button
 var _finish: Control  # the grey veil with the end-of-game buttons
 var _dim: ColorRect  # the games that flash on a failure keep their DIM_COLOR backdrop here
 var _dim_tween: Tween
+var _last_focus: Control
 var _dim_rest: Color = DIM_COLOR  # the colour _dim returns to after a flash
 
 
@@ -28,9 +29,24 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP  # keeps clicks from reaching the dialogue underneath
 	add_to_group(GameState.QUEST_GROUP)
+	get_viewport().gui_release_focus()  # a focused button behind would still take Space and Enter
+	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	StatsHud.set_forced_hidden(true)
 	GameState.view_changed.emit()
 	tree_exited.connect(GameState.view_changed.emit)  # by then the node has left the group
+
+
+## Keyboard focus may not wander onto the conversation behind the game: it goes back to the last
+## control that had it here, or nowhere.
+func _on_focus_changed(control: Control) -> void:
+	if control == null:
+		return
+	if is_ancestor_of(control):
+		_last_focus = control
+	elif get_parent().is_ancestor_of(control):
+		control.release_focus()
+		if is_instance_valid(_last_focus):
+			_last_focus.grab_focus()
 
 
 func _exit_tree() -> void:

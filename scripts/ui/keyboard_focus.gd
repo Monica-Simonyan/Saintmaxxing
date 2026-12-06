@@ -42,6 +42,15 @@ static func is_confirm(event: InputEvent) -> bool:
 	return event.is_action_pressed(&"ui_accept") and not event.is_echo()
 
 
+## True for a fresh key press other than Esc (which pauses), or a left click.
+static func is_any_press(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key != null:
+		return key.pressed and not key.echo and key.physical_keycode != KEY_ESCAPE
+	var click := event as InputEventMouseButton
+	return click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT
+
+
 ## Keyboard users start navigating with an arrow key, Tab or Enter while nothing has the focus:
 ## that press puts the focus on `first` instead of being lost. Returns true when it did.
 static func wake(viewport: Viewport, event: InputEvent, first: Control) -> bool:

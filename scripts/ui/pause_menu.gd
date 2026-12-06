@@ -5,12 +5,14 @@ extends CanvasLayer
 const BACK_BUTTON_POS: Vector2 = Vector2(16, 10)
 const SETTINGS_BUTTON_POS: Vector2 = Vector2(64, 10)
 const PAUSE_BUTTON_POS: Vector2 = Vector2(112, 10)
+const BACK_ICON: Texture2D = preload("res://assets/ui/back.png")
 const SETTINGS_ICON: Texture2D = preload("res://assets/ui/settings.png")
 const CORNER_BUTTON_SIZE: Vector2 = Vector2(40, 40)
 const MENU_BUTTON_SIZE: Vector2 = Vector2(220, 56)
 const OVERLAY_COLOR: Color = Color(0.25, 0.25, 0.25, 0.8)
 const MENU_GAP: int = 18
 const ICON_PADDING: int = 6
+const BACK_ICON_PADDING: int = 11  # the arrow reads smaller than the gear
 const BEIGE_NORMAL: Color = Color(0.91, 0.84, 0.70)
 const BEIGE_HOVER: Color = Color(0.96, 0.90, 0.78)
 const BEIGE_PRESSED: Color = Color(0.82, 0.74, 0.60)
@@ -35,12 +37,10 @@ func _ready() -> void:
 	layer = 101
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
-	_back_button = _make_corner_button("←", BACK_BUTTON_POS, _go_back)
+	_back_button = _make_corner_button("", BACK_BUTTON_POS, _go_back)
 	_settings_button = _make_corner_button("", SETTINGS_BUTTON_POS, open_settings)
-	_settings_button.icon = SETTINGS_ICON
-	_settings_button.expand_icon = true
-	for style_name in ["normal", "hover", "pressed"]:
-		(_settings_button.get_theme_stylebox(style_name) as StyleBoxFlat).set_content_margin_all(ICON_PADDING)
+	_set_button_icon(_back_button, BACK_ICON, BACK_ICON_PADDING)
+	_set_button_icon(_settings_button, SETTINGS_ICON, ICON_PADDING)
 	_button = _make_corner_button("II", PAUSE_BUTTON_POS, _pause)
 
 	_overlay = ColorRect.new()
@@ -88,6 +88,13 @@ func _make_menu_button(on_pressed: Callable) -> Button:
 	return button
 
 
+func _set_button_icon(button: Button, icon: Texture2D, padding: int) -> void:
+	button.icon = icon
+	button.expand_icon = true
+	for style_name in ["normal", "hover", "pressed"]:
+		(button.get_theme_stylebox(style_name) as StyleBoxFlat).set_content_margin_all(padding)
+
+
 func _make_corner_button(label: String, pos: Vector2, on_pressed: Callable) -> Button:
 	var button := Button.new()
 	button.text = label
@@ -119,7 +126,7 @@ func _refresh_buttons() -> void:
 	var intro: bool = GameState.is_intro_scene()
 	var in_quest: bool = not get_tree().get_nodes_in_group(GameState.QUEST_GROUP).is_empty()
 	var panels_closed: bool = not _overlay.visible and not _settings_panel.visible
-	_button.visible = not intro and not in_quest and panels_closed
+	_button.visible = not intro and panels_closed
 	_settings_button.visible = _button.visible
 	_back_button.visible = panels_closed and (in_quest or (_button.visible and GameState.is_scene_open(GameState.DIALOGUE_SCENE)))
 

@@ -10,6 +10,8 @@ const SETTINGS_PATH: String = "user://settings.cfg"
 # The story fonts have no Cyrillic glyphs, so Russian text falls back to these.
 const CYRILLIC_STORY_FONT: Font = preload("res://assets/fonts/RuslanDisplay.ttf")
 const CYRILLIC_DIALOGUE_FONT: Font = preload("res://assets/fonts/Underdog.ttf")
+## Covers the arrows and other symbols the story and dialogue fonts lack.
+const SYMBOL_FONT: Font = preload("res://assets/fonts/DejaVuSans.ttf")
 
 var language: String = DEFAULT_LANGUAGE
 var _tables: Dictionary = {}
@@ -25,9 +27,9 @@ func _ready() -> void:
 		if saved in LANGUAGES:
 			language = saved
 	var story_font: Font = GameState.STORY_FONT
-	story_font.fallbacks = [CYRILLIC_STORY_FONT]
+	story_font.fallbacks = [CYRILLIC_STORY_FONT, SYMBOL_FONT]
 	var dialogue_font: Font = GameState.DIALOGUE_FONT
-	dialogue_font.fallbacks = [CYRILLIC_DIALOGUE_FONT]
+	dialogue_font.fallbacks = [CYRILLIC_DIALOGUE_FONT, SYMBOL_FONT]
 
 
 ## The text for a key in the active language, falling back to English and then to the key itself.

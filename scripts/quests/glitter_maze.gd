@@ -236,7 +236,7 @@ func _input(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo:
 		return
 	if _help:
-		if KeyboardFocus.is_confirm(key):
+		if KeyboardFocus.is_any_press(key):
 			_close_help()
 		return
 	match key.physical_keycode:
@@ -639,7 +639,7 @@ func _on_hit(enemy: Enemy) -> void:
 		_over = true
 		_save_best()
 		if _level > 1:
-			_offer_finish([{"text": Localization.t("ui.retry"), "action": _start_round}, _continue_option()])
+			_offer_finish([{"text": Localization.t("ui.retry"), "action": _on_retry}, _continue_option()])
 		else:
 			_offer_retry()
 			_retry_button.modulate.a = 0.0
@@ -741,7 +741,7 @@ func _show_help() -> void:
 	_help.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var label := Label.new()
-	label.text = Localization.t("ui.maze-controls") + "\n\n" + Localization.t("ui.click-to-continue")
+	label.text = Localization.t("ui.maze-controls") + "\n\n" + Localization.t("ui.press-to-start")
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_override("font", GameState.STORY_FONT)
@@ -801,6 +801,10 @@ func _start_level(level: int) -> void:
 func _announce_level() -> void:
 	_show_banner(Localization.t("ui.maze-level") % _level, true)
 	_freeze_left = LEVEL_INTRO_SECONDS
+
+
+func _on_retry() -> void:
+	_start_round()
 
 
 func _start_round() -> void:

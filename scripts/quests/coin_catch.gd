@@ -66,7 +66,7 @@ func _ready() -> void:
 	_place_sack(size.x / 2.0 - SACK_SIZE.x / 2.0)
 
 	_intro = Label.new()
-	_intro.text = Localization.t("ui.coin-controls") + "\n\n" + Localization.t("ui.click-to-continue")
+	_intro.text = Localization.t("ui.coin-controls") + "\n\n" + Localization.t("ui.press-to-start")
 	_intro.add_theme_font_override("font", GameState.STORY_FONT)
 	_intro.add_theme_font_size_override("font_size", INTRO_FONT_SIZE)
 	_intro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -92,7 +92,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _waiting and KeyboardFocus.is_confirm(event):
+	if _waiting and KeyboardFocus.is_any_press(event):
 		get_viewport().set_input_as_handled()
 		_begin_play()
 
