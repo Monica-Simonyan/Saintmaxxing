@@ -22,9 +22,10 @@ const ALL: Dictionary = {
 		"start_scene": "res://assets/characters/priest/priest_church.png",
 		"start_layers": ["res://assets/characters/priest/priest.png", "res://assets/characters/priest/priest_hungry.png"],
 		"expression_layer": "res://assets/characters/priest/priest.png",  # nodes with "expression" swap this layer's art
+		"sparkles": true,  # yellow motes spiral across the scene
+		"music": "res://assets/audio/priest_chant.ogg",
 		"persistent_layers": ["res://assets/characters/priest/priest.png"],  # layers that stay on screen in the ending scenes
 		"outcome_overlays": {"converted": "res://assets/map/church_good.png", "spared": "res://assets/map/church_bad.png"},  # map art once the conversation ends
-		"outcome_on_top": true,
 		"bubble_texture": "res://assets/characters/priest/priest_bubble.png",
 		"bubble_region": Rect2(217, 247, 1530, 542),
 		"bubble_rect": Rect2(340, 20, 560, 205),
@@ -118,8 +119,10 @@ const ALL: Dictionary = {
 		"start_scene": "res://assets/characters/witch/witch_room.png",
 		"start_layers": ["res://assets/characters/witch/witch_skeleton.png", "res://assets/characters/witch/witch_start.png", "res://assets/characters/witch/witch_cat.png"],
 		"expression_layer": "res://assets/characters/witch/witch_start.png",
+		"music": "res://assets/audio/witch_loop.ogg",
 		"mist": true,
 		"pulse_layers": ["res://assets/characters/witch/witch_cat.png"],
+		"pulse_sound": "res://assets/audio/cat_purr.ogg",  # played each time a pulse layer is clicked
 		"blink_layers": {"res://assets/characters/witch/witch_cat.png": "res://assets/characters/witch/witch_cat_blink.png"},  # layer -> art drawn over it while it blinks
 		"outcome_overlays": {"converted": "res://assets/map/hut_good.png", "spared": "res://assets/map/hut_bad.png"},
 		"bubble_texture": "res://assets/characters/witch/witch_bubble.png",
@@ -239,6 +242,7 @@ const ALL: Dictionary = {
 	"vampire": {
 		"id": "vampire",
 		"quest_intro": "vampire.quest-intro",
+		"music": "res://assets/audio/vampire_organ.ogg",  # replaces the exploration music while the conversation is open
 		"hint_game": "maze",  # a Pac-Man maze: the unicorn eats glitter and the vampire's teeth prowl
 		"hint_levels": GlitterMaze.LEVEL_COUNT,  # after the quest the hint icon opens the next level
 		"quest_scroll": "vampire.quest-scroll",
@@ -478,6 +482,7 @@ const ALL: Dictionary = {
 			},
 			"n35": {
 				"text": "harlot.n35",
+				"expression": "res://assets/characters/harlot/harlot_laugh.png",
 				"choices": [
 					{"label": "harlot.n17.choice-1", "next": "n37"},
 					{"label": "harlot.n17.choice-2", "next": "n40"},

@@ -10,7 +10,7 @@ Follow this for every new character so they all behave and look alike.
 | Dialogue chart (HTML/graph, player vs NPC lines, endings) | `~/Downloads/harlot_chart.html` |
 | Map position of their house | `map_pos` |
 | Stat effects per outcome (from the design doc) | converting: -25 love, -15 justice; not converting: +25 love |
-| Scene art: one background plus optional layers | `harlot_pure/failed/couple.png` |
+| Scene art: one background plus optional layers | `harlot_pure/failed/couple.png`; expression swaps `harlot_smirk/failed/laugh.png` (laugh on `n35`) |
 
 ## 2. Data (`scripts/data/character_data.gd`, `ALL[id]`)
 
@@ -28,14 +28,18 @@ Follow this for every new character so they all behave and look alike.
 	"start_layers": ["res://assets/characters/harlot/harlot_failed.png"],  # optional transparent layers over it
 	"persistent_layers": [],  # optional: start_layers that stay visible in the ending scenes (e.g. the priest)
 	"shadow_layers": [],  # optional: start_layer paths drawn dark during the start node, fading to normal on the first choice
+	"music": "res://assets/audio/vampire_organ.ogg",  # optional: background track used instead of the exploration music during this conversation (the vampire's organ, the priest's chant, the witch's loop)
+	"pulse_layers": [],  # optional: start layers that shimmer and swell with sparkles when clicked (the witch's cat)
+	"pulse_sound": "res://assets/audio/cat_purr.ogg",  # optional: sound played on each pulse click (the purr, trimmed to 2 s)
 	"blink_layers": {},  # optional: start_layer path -> closed-eyes art drawn over it at random intervals (the witch's cat)
 	"bubble_texture": "res://assets/characters/priest/priest_bubble.png",  # optional: own cloud art; default is GameState.SPEECH_BUBBLE_TEXTURE
 	"expression_layer": "res://assets/characters/priest/priest.png",  # optional: start layer whose art nodes may swap via a node "expression" path (reverts on nodes without one)
+	"sparkles": true,  # optional: yellow motes spiral across the scene behind the characters (the priest)
 	"outcome_overlays": {"converted": "res://assets/map/church_good.png", "spared": "res://assets/map/church_bad.png"},  # optional: full-map art painted once the conversation ends
 	"bubble_rect": Rect2(270, 20, 480, 190),   # optional: NPC cloud position
 	"choices_rect": Rect2(770, 40, 360, 270),  # optional: choices cloud position
 	"choices_opacity": 1.0,                    # optional
-	"outcome_on_top": false,             # true if the ending art sits low (priest)
+	"outcome_on_top": false,             # true to show the outcome text at the top of the screen instead of the bottom
 	"hint_game": "coins",                # optional: "coins", "cards", "dress", "maze" or "placeholder"; the starred hint opens that mini-game
 	"hint_levels": 4,                    # optional: levels of a multi-level game; the hint icon opens the next one until all are cleared
 	"quest_intro": "priest.quest-intro", # locale key shown in the popup before the game starts

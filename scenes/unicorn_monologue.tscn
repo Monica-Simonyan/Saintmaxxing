@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bvqk3yl8xmn5d"]
 
-[ext_resource type="Script" uid="uid://c8mxvt3n7qf2p" path="res://scripts/unicorn_monologue.gd" id="1_monologue"]
+[ext_resource type="Script" uid="uid://c8mxvt3n7qf2p" path="res://scripts/screens/unicorn_monologue.gd" id="1_monologue"]
 
 [node name="Root" type="Control" unique_id=2122779572]
 layout_mode = 3

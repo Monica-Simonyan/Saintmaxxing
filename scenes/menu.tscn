@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://ckrm5rf5mxv"]
 
-[ext_resource type="Script" uid="uid://brxv3dc0fh25r" path="res://scripts/menu.gd" id="1_menu"]
+[ext_resource type="Script" uid="uid://brxv3dc0fh25r" path="res://scripts/screens/menu.gd" id="1_menu"]
 [ext_resource type="Texture2D" uid="uid://b1u06chus0irn" path="res://assets/characters/unicorn/unicorn.png" id="2_ouk20"]
 [ext_resource type="Texture2D" path="res://assets/ui/menu_background.png" id="3_background"]
 

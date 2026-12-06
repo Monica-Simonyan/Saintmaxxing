@@ -10,20 +10,25 @@ config_version=5
 
 [application]
 
-config/name="saintmaxxing"
+config/name="Saintmaxxing"
+config/description="A narrative RPG where a wise unicorn talks the colorful residents of a medieval town into doing good."
+config/version="1.0.0"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="saintmaxxing"
 run/main_scene="uid://ckrm5rf5mxv"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://assets/ui/logo.png"
 
 [autoload]
 
-Localization="*res://scripts/localization.gd"
-GameState="*res://scripts/game_state.gd"
-SceneTransition="*res://scripts/scene_transition.gd"
+Localization="*res://scripts/core/localization.gd"
+DisplaySettings="*res://scripts/core/display_settings.gd"
+GameState="*res://scripts/core/game_state.gd"
+SceneTransition="*res://scripts/core/scene_transition.gd"
 Cursor="*uid://cml05ce57xju7"
-Audio="*res://scripts/audio.gd"
-PauseMenu="*res://scripts/pause_menu.gd"
-StatsHud="*res://scripts/stats_hud.gd"
+Audio="*res://scripts/core/audio.gd"
+PauseMenu="*res://scripts/ui/pause_menu.gd"
+StatsHud="*res://scripts/ui/stats_hud.gd"
 
 [display]
 
