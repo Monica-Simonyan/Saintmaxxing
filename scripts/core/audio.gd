@@ -9,13 +9,12 @@ const STAT_UP: AudioStream = preload("res://assets/audio/magical_1.ogg")
 const STAT_DOWN: AudioStream = preload("res://assets/audio/magical_4.ogg")
 
 const MUSIC_BUS: StringName = &"Music"
-const NARRATION_DUCK_DB: float = -5.0  # how far the music sinks under the narrator
+const NARRATION_DUCK_DB: float = -10.0  # how far the music sinks under the narrator
 const DUCK_FADE: float = 0.4
 const MUSIC_SWAP_FADE: float = 0.8  # each half of a change of track
 const SILENT_DB: float = -60.0
 const MUSIC_VOLUME_DB: float = -5.0  # sits under the effects so they stay audible
 const STAT_SOUND_VOLUME_DB: float = 4.0
-const SETTINGS_PATH: String = "user://settings.cfg"
 const MASTER_BUS: StringName = &"Master"
 
 var _music_player: AudioStreamPlayer
@@ -59,10 +58,7 @@ func _ready() -> void:
 ## Linear 0..1 volume of the "Master" (everything) or "Music" bus, saved between runs.
 func set_volume(bus: StringName, linear: float) -> void:
 	_apply_volume(bus, linear)
-	var settings := ConfigFile.new()
-	settings.load(SETTINGS_PATH)
-	settings.set_value("audio", String(bus).to_lower(), clampf(linear, 0.0, 1.0))
-	_save(settings)
+	UserSettings.write("audio", String(bus).to_lower(), clampf(linear, 0.0, 1.0))
 
 
 func get_volume(bus: StringName) -> float:
@@ -86,17 +82,9 @@ func _refresh_music_bus() -> void:
 
 
 func _load_settings() -> void:
-	var settings := ConfigFile.new()
-	if settings.load(SETTINGS_PATH) != OK:
-		return
 	for bus in [MASTER_BUS, MUSIC_BUS]:
-		var linear: float = settings.get_value("audio", String(bus).to_lower(), 1.0)
+		var linear: float = UserSettings.read("audio", String(bus).to_lower(), 1.0)
 		_apply_volume(bus, linear)
-
-
-func _save(settings: ConfigFile) -> void:
-	if settings.save(SETTINGS_PATH) != OK:
-		push_warning("Audio: could not save the sound settings.")
 
 
 ## Plays one narrator clip at a time, at `speed` times normal (pitch rises with it); a missing file

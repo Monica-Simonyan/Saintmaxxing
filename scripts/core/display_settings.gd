@@ -1,14 +1,11 @@
 extends Node
 ## Fullscreen choice, saved between runs and restored at launch (Autoload: DisplaySettings).
 
-const SETTINGS_PATH: String = "user://settings.cfg"
-
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var settings := ConfigFile.new()
-	if settings.load(SETTINGS_PATH) == OK and OS.has_feature("pc"):
-		_apply(settings.get_value("display", "fullscreen", false))
+	if OS.has_feature("pc"):
+		_apply(UserSettings.read("display", "fullscreen", false))
 
 
 func is_fullscreen() -> bool:
@@ -18,11 +15,7 @@ func is_fullscreen() -> bool:
 
 func set_fullscreen(on: bool) -> void:
 	_apply(on)
-	var settings := ConfigFile.new()
-	settings.load(SETTINGS_PATH)
-	settings.set_value("display", "fullscreen", on)
-	if settings.save(SETTINGS_PATH) != OK:
-		push_warning("DisplaySettings: could not save the fullscreen choice.")
+	UserSettings.write("display", "fullscreen", on)
 
 
 func _apply(on: bool) -> void:

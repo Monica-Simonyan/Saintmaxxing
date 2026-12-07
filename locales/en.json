@@ -171,7 +171,6 @@
  "ui.finish": "Finish",
  "ui.coin-controls": "Press ←, → arrows or A, D keys to move the money sack",
  "ui.press-to-start": "Click or press any key to start",
- "ui.click-to-continue": "Click or press Enter to continue",
  "ui.maze-win": "Well fed!",
  "ui.attempts": "You have %d attempts",
  "ui.continue-to-dialogue": "Continue to dialogue",

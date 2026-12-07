@@ -77,9 +77,7 @@ const BANNER_OUT_SECONDS: float = 0.3
 
 # --- Look ---
 const BACKGROUND_COLOR: Color = Color(0.08, 0.01, 0.03, 0.88)  # the vampire's den stays visible
-const VIGNETTE_COLOR: Color = Color(0.03, 0.0, 0.02, 0.55)
 const RAIL_PULSE_SECONDS: float = 1.8
-const MOTE_COUNT: int = 16
 const BAT_COLOR: Color = Color(1, 1, 1, 0.8)  # painted bats, slightly see-through so they sit behind the maze
 const BURST_COUNT: int = 24
 const BURST_SECONDS: float = 0.6
@@ -96,10 +94,6 @@ const HIT_FADE_SECONDS: float = 0.1
 const BLINK_ALPHA: float = 0.35
 const BURST_SPEED_RANGE: Vector2 = Vector2(80.0, 260.0)
 const BURST_SIZE_RANGE: Vector2 = Vector2(3.0, 7.0)
-const MOTE_SECONDS: float = 8.0
-const MOTE_SPEED_RANGE: Vector2 = Vector2(8.0, 28.0)
-const MOTE_SIZE_RANGE: Vector2 = Vector2(1.5, 4.0)
-const MOTE_COLOR: Color = Color(0.9, 0.2, 0.25, 0.35)
 const HELP_FONT_SIZE: int = 36
 const HELP_WIDTH: float = 760.0
 const HELP_PADDING: int = 36
@@ -115,7 +109,7 @@ var _glow: MazeGlow
 var _dot_view: MazeDots
 var _pulse_view: MazePulse
 var _unicorn: TextureRect
-var _unicorn_walker: Walker = Walker.new()
+var _unicorn_walker: MazeWalker = MazeWalker.new()
 var _unicorn_tween: Tween
 var _tears: TextureRect
 var _enemies: Array[Enemy] = []
@@ -148,18 +142,8 @@ var _over: bool = false
 var _shake_tween: Tween
 
 
-## Something that travels along lanes, one tile at a time: from `from_tile` to `to_tile`, `progress` of the way.
-class Walker:
-	extends RefCounted
-	signal arrived(tile: Vector2i)
-	var from_tile: Vector2i = Vector2i.ZERO
-	var to_tile: Vector2i = Vector2i.ZERO
-	var progress: float = 0.0
-	var heading: Vector2i = Vector2i.ZERO
-
-
 class Enemy:
-	extends Walker
+	extends MazeWalker
 	var sprite: TextureRect
 	var mode: GlitterMaze.Mode = GlitterMaze.Mode.WAITING
 	var wake_left: float = 0.0
@@ -173,8 +157,8 @@ func _ready() -> void:
 	clip_contents = true
 	_dim_rest = BACKGROUND_COLOR
 	_dim = _add_backdrop(BACKGROUND_COLOR)
-	_add_vignette()
-	_add_motes()
+	MazeScenery.add_vignette(self)
+	MazeScenery.add_motes(self)
 	var bats := BatFlock.new()
 	bats.color = BAT_COLOR
 	add_child(bats)
@@ -287,7 +271,7 @@ func _process(delta: float) -> void:
 
 # --- Maze --------------------------------------------------------------------------------
 
-func _walker_position(walker: Walker) -> Vector2:
+func _walker_position(walker: MazeWalker) -> Vector2:
 	return MazeGrid.tile_center(walker.from_tile).lerp(MazeGrid.tile_center(walker.to_tile), walker.progress)
 
 
@@ -359,7 +343,7 @@ func _make_enemy(index: int) -> Enemy:
 
 
 ## Moves a walker along its lane; at every tile it asks `pick` which way to go next.
-func _advance(walker: Walker, tiles_per_second: float, delta: float, pick: Callable) -> void:
+func _advance(walker: MazeWalker, tiles_per_second: float, delta: float, pick: Callable) -> void:
 	var remaining: float = tiles_per_second * delta
 	while remaining > 0.0:
 		if walker.from_tile == walker.to_tile:
@@ -380,16 +364,12 @@ func _advance(walker: Walker, tiles_per_second: float, delta: float, pick: Calla
 
 func _move_unicorn(delta: float) -> void:
 	var walker := _unicorn_walker
-	if _wanted != Vector2i.ZERO and _wanted == -walker.heading and walker.from_tile != walker.to_tile:
-		var tile: Vector2i = walker.from_tile  # turning around mid-lane is allowed
-		walker.from_tile = walker.to_tile
-		walker.to_tile = tile
-		walker.progress = 1.0 - walker.progress
-		walker.heading = _wanted
+	if _wanted != Vector2i.ZERO and _wanted == -walker.heading:
+		walker.reverse()  # turning around mid-lane is allowed
 	_advance(walker, UNICORN_SPEED, delta, _pick_unicorn_direction)
 
 
-func _pick_unicorn_direction(walker: Walker) -> Vector2i:
+func _pick_unicorn_direction(walker: MazeWalker) -> Vector2i:
 	if _wanted != Vector2i.ZERO and _grid.is_open(walker.from_tile + _wanted):
 		return _wanted
 	if walker.heading != Vector2i.ZERO and _grid.is_open(walker.from_tile + walker.heading):
@@ -435,7 +415,7 @@ func _enemy_target(enemy: Enemy) -> Vector2i:
 
 ## At a junction an enemy never turns back unless it is in a dead end. It takes the step that
 ## ends closest to its target tile (farthest from the unicorn when scared, which wanders).
-func _pick_enemy_direction(walker: Walker) -> Vector2i:
+func _pick_enemy_direction(walker: MazeWalker) -> Vector2i:
 	var enemy := walker as Enemy
 	var options: Array[Vector2i] = []
 	for dir in _grid.open_directions(enemy.from_tile):
@@ -457,19 +437,13 @@ func _pick_enemy_direction(walker: Walker) -> Vector2i:
 
 
 func _send_to_den(enemy: Enemy, wake_seconds: float) -> void:
-	enemy.from_tile = MazeGrid.DEN_TILE
-	enemy.to_tile = MazeGrid.DEN_TILE
-	enemy.progress = 0.0
-	enemy.heading = Vector2i.ZERO
+	enemy.place(MazeGrid.DEN_TILE)
 	enemy.mode = Mode.WAITING
 	enemy.wake_left = wake_seconds
 
 
 func _place_actors() -> void:
-	_unicorn_walker.from_tile = MazeGrid.START_TILE
-	_unicorn_walker.to_tile = MazeGrid.START_TILE
-	_unicorn_walker.progress = 0.0
-	_unicorn_walker.heading = Vector2i.ZERO
+	_unicorn_walker.place(MazeGrid.START_TILE)
 	_wanted = Vector2i.ZERO
 	_scared_left = 0.0
 	_chase_clock = 0.0
@@ -577,17 +551,7 @@ func _scare_enemies() -> void:
 	for enemy in _enemies:
 		if enemy.mode == Mode.ACTIVE:
 			enemy.mode = Mode.SCARED
-			_turn_around(enemy)
-
-
-func _turn_around(enemy: Enemy) -> void:
-	if enemy.from_tile == enemy.to_tile:
-		return
-	var tile: Vector2i = enemy.from_tile
-	enemy.from_tile = enemy.to_tile
-	enemy.to_tile = tile
-	enemy.progress = 1.0 - enemy.progress
-	enemy.heading = -enemy.heading
+			enemy.reverse()
 
 
 func _update_scare(delta: float) -> void:
@@ -755,20 +719,14 @@ func _show_help() -> void:
 func _show_banner(text: String, intro: bool = false) -> void:
 	if _banner:
 		_banner.queue_free()
-	var label := Label.new()
+	var label := QuestHud.make_label(WIN_FONT_SIZE)
 	_banner = label
 	label.text = text
-	label.add_theme_font_override("font", GameState.STORY_FONT)
-	label.add_theme_font_size_override("font_size", WIN_FONT_SIZE)
-	label.add_theme_color_override("font_color", QuestHud.VALUE_COLOR)
-	label.add_theme_color_override("font_outline_color", QuestHud.VALUE_OUTLINE_COLOR)
-	label.add_theme_constant_override("outline_size", QuestHud.VALUE_OUTLINE_SIZE)
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.pivot_offset = size / 2.0
 	label.scale = Vector2.ZERO
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(label)
 	var tween := create_tween()
 	tween.tween_property(label, "scale", Vector2.ONE, BANNER_IN_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -860,44 +818,3 @@ func _save_best() -> void:
 
 func _exit_tree() -> void:
 	_save_best()
-
-
-# --- Scenery -----------------------------------------------------------------------------
-
-func _add_vignette() -> void:
-	var gradient := Gradient.new()
-	gradient.set_color(0, Color(VIGNETTE_COLOR, 0.0))
-	gradient.set_color(1, VIGNETTE_COLOR)
-	gradient.add_point(0.55, Color(VIGNETTE_COLOR, 0.0))
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5, 0.5)
-	texture.fill_to = Vector2(1.0, 0.5)
-	var vignette := TextureRect.new()
-	vignette.texture = texture
-	vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	vignette.stretch_mode = TextureRect.STRETCH_SCALE
-	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(vignette)
-
-
-## Slow red specks drifting upward.
-func _add_motes() -> void:
-	var motes := CPUParticles2D.new()
-	motes.position = size / 2.0
-	motes.amount = MOTE_COUNT
-	motes.lifetime = MOTE_SECONDS
-	motes.preprocess = MOTE_SECONDS
-	motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	motes.emission_rect_extents = size / 2.0
-	motes.direction = Vector2.UP
-	motes.spread = 25.0
-	motes.gravity = Vector2.ZERO
-	motes.initial_velocity_min = MOTE_SPEED_RANGE.x
-	motes.initial_velocity_max = MOTE_SPEED_RANGE.y
-	motes.scale_amount_min = MOTE_SIZE_RANGE.x
-	motes.scale_amount_max = MOTE_SIZE_RANGE.y
-	motes.color = MOTE_COLOR
-	add_child(motes)

@@ -19,11 +19,15 @@ const ITEMS: Array[Dictionary] = [
 ]
 # What the maiden says, and the set (top, bottom) that answers it.
 const WISHES: Array[Dictionary] = [
-	{"text": "harlot.wish-floral", "top": "green_top", "bottom": "green_bottom"},
-	{"text": "harlot.wish-lace", "top": "lace_top", "bottom": "lace_bottom"},
-	{"text": "harlot.wish-ruffle", "top": "pink_top", "bottom": "pink_bottom"},
+	{"text": "harlot.wish-floral", "clip": "wish_floral", "outfit": "green", "top": "green_top", "bottom": "green_bottom"},
+	{"text": "harlot.wish-lace", "clip": "wish_lace", "outfit": "lace", "top": "lace_top", "bottom": "lace_bottom"},
+	{"text": "harlot.wish-ruffle", "clip": "wish_ruffle", "outfit": "pink", "top": "pink_top", "bottom": "pink_bottom"},
 ]
+const GIRL_DRESSED: String = "girl.png"
+const GIRL_COVERED: String = "girl_covered.png"  # she hides herself with her arm when stripped bare
 const UNDRESSED_TEXT: String = "harlot.undressed"
+const VOICE_PATH: String = "res://assets/audio/narration/%s/brothel_worker/%s.ogg"  # language, clip
+const UNDRESSED_CLIP: String = "undressed"
 const BUBBLE_SIZE: Vector2 = Vector2(300, 120)
 const BUBBLE_OFFSET: Vector2 = Vector2(70, 70)  # top-left of the bubble from the maiden's centre, beside her face
 const BUBBLE_TEXT_INSET: Vector4 = Vector4(34, 10, 28, 34)  # left, top, right, bottom; the tail takes the bottom
@@ -45,9 +49,11 @@ var _wish: Dictionary
 var _worn: Dictionary = {}  # slot -> item name
 var _slot_layers: Dictionary = {}  # slot -> TextureRect
 var _item_buttons: Dictionary = {}  # item name -> Button
+var _girl_layer: TextureRect
 var _wish_bubble: TextureRect
 var _wish_label: Label
 var _bubble_tween: Tween
+var _spoken_clip: String = ""  # what her voice last said, so a clip plays once per change of mind
 
 
 func _ready() -> void:
@@ -59,6 +65,10 @@ func _ready() -> void:
 	_start_round()
 
 
+func _exit_tree() -> void:
+	Audio.stop_narration()
+
+
 func _build_stage() -> void:
 	var stage := Control.new()
 	stage.size = Vector2(size.y * CANVAS_RATIO, size.y)
@@ -66,7 +76,7 @@ func _build_stage() -> void:
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(stage)
 	_add_layer(stage, load(ASSET_DIR + "table.png"))
-	_add_layer(stage, load(ASSET_DIR + "girl.png"))
+	_girl_layer = _add_layer(stage, load(ASSET_DIR + GIRL_DRESSED))
 	for slot in SLOTS:
 		_slot_layers[slot] = _add_layer(stage, null)
 
@@ -179,6 +189,7 @@ func _make_item_button(item: Dictionary) -> Button:
 
 func _on_finish() -> void:
 	if _worn.get(&"top") == _wish.top and _worn.get(&"bottom") == _wish.bottom:
+		GameState.maiden_outfit = _wish.outfit  # the background shows her in it
 		_offer_finish([_continue_option(), _replay_option()])
 	else:
 		_flash_miss()
@@ -191,6 +202,7 @@ func _on_retry() -> void:
 
 
 func _start_round() -> void:
+	_spoken_clip = ""
 	_wish = WISHES.pick_random()
 	for slot in DEFAULT_OUTFIT:
 		_wear(slot, DEFAULT_OUTFIT[slot])
@@ -207,6 +219,11 @@ func _on_item_toggled(pressed: bool, item: Dictionary) -> void:
 func _update_wish_text() -> void:
 	var undressed: bool = SLOTS.all(func(slot: StringName) -> bool: return _worn.get(slot, "").is_empty())
 	_wish_label.text = Localization.t(UNDRESSED_TEXT if undressed else _wish.text)
+	var clip: String = UNDRESSED_CLIP if undressed else _wish.clip
+	if clip != _spoken_clip:
+		_spoken_clip = clip
+		Audio.play_narration(VOICE_PATH % [Localization.language, clip])
+	_girl_layer.texture = load(ASSET_DIR + (GIRL_COVERED if undressed else GIRL_DRESSED))
 
 
 ## Puts `item_name` on `slot` (or strips the slot when empty) and syncs the grid highlights.

@@ -1,11 +1,13 @@
 extends CanvasLayer
 ## Top-centre stats bar: an icon with its score below, and a tooltip below on hover (Autoload: StatsHud).
 
-const ICON_SIZE: float = 30.0
+const BAR_SCALE: float = 0.6  # the whole bar, plate and contents, relative to the plate picture
+const ICON_SIZE: float = 30.0 * BAR_SCALE
 const ROW_TOP: float = 4.0
 const PLATE_TEXTURE: Texture2D = preload("res://assets/ui/stats_plate.png")
-const PLATE_CORNER: int = 26  # nine-patch margin of the plate's rounded border
-const PLATE_PADDING: Vector4 = Vector4(24.0, 0.0, 24.0, 14.0)  # left, top (it runs off-screen), right, bottom
+const PLATE_BOTTOM_GAP: float = 14.0 * BAR_SCALE  # from the score labels to the plate's inner bottom edge
+const PLATE_BOTTOM_FRAME: float = 17.0 * BAR_SCALE  # the plate's bottom border, in picture pixels
+const ROW_SEPARATION: int = roundi(72 * BAR_SCALE)  # spreads the four icons across the plate
 const POPUP_FONT_SIZE: int = 20
 const POPUP_OUTLINE_SIZE: int = 6
 const POPUP_HEIGHT: float = 28.0
@@ -17,7 +19,7 @@ const POPUP_FADE_OUT: float = 0.6
 const GAIN_COLOR: Color = Color(0.45, 0.95, 0.5)
 const LOSS_COLOR: Color = Color(1.0, 0.4, 0.4)
 const OUTLINE_COLOR: Color = Color(0.05, 0.02, 0.08)
-const SCORE_FONT_SIZE: int = 11
+const SCORE_FONT_SIZE: int = roundi(11 * BAR_SCALE)
 const SCORE_OUTLINE_SIZE: int = 4
 const TOOLTIP_MARGIN: float = 8.0
 const NARRATION_SPEED: float = 1.1
@@ -35,7 +37,7 @@ const STATS: Array[Dictionary] = [
 
 var _score_labels: Dictionary = {}
 var _row: HBoxContainer
-var _plate: NinePatchRect
+var _plate: TextureRect
 var _tooltip: PanelContainer
 var _tooltip_label: Label
 var _forced_hidden: bool = false
@@ -55,11 +57,9 @@ func _ready() -> void:
 	GameState.stat_changed.connect(_on_stat_changed)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
-	_plate = NinePatchRect.new()
+	_plate = TextureRect.new()
 	_plate.texture = PLATE_TEXTURE
-	_plate.patch_margin_left = PLATE_CORNER
-	_plate.patch_margin_right = PLATE_CORNER
-	_plate.patch_margin_bottom = PLATE_CORNER
+	_plate.stretch_mode = TextureRect.STRETCH_KEEP  # drawn at its own size, never stretched
 	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_plate)
 
@@ -67,7 +67,7 @@ func _ready() -> void:
 	_row.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_row.offset_top = ROW_TOP
-	_row.add_theme_constant_override("separation", 12)
+	_row.add_theme_constant_override("separation", ROW_SEPARATION)
 	add_child(_row)
 
 	for stat in STATS:
@@ -188,8 +188,11 @@ func _end_tour() -> void:
 ## The plate follows the row, which changes size with its scores and the window.
 func _fit_plate() -> void:
 	var rect := _row.get_global_rect()
-	_plate.position = Vector2(rect.position.x - PLATE_PADDING.x, -PLATE_PADDING.y)
-	_plate.size = Vector2(rect.size.x + PLATE_PADDING.x + PLATE_PADDING.z, rect.end.y + PLATE_PADDING.w)
+	var plate_size := PLATE_TEXTURE.get_size() * BAR_SCALE
+	var bottom := rect.end.y + PLATE_BOTTOM_GAP + PLATE_BOTTOM_FRAME
+	_plate.size = PLATE_TEXTURE.get_size()
+	_plate.scale = Vector2.ONE * BAR_SCALE
+	_plate.position = Vector2(rect.get_center().x - plate_size.x / 2.0, bottom - plate_size.y)
 
 
 ## Hides the bar, e.g. while a full-screen ending scene is shown.

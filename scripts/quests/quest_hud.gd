@@ -42,16 +42,22 @@ func _init(lives: int = 0) -> void:
 		add_child(heart)
 		_hearts.append(heart)
 
-	_value_label = Label.new()
+	_value_label = make_label(VALUE_FONT_SIZE)
 	_value_label.custom_minimum_size.x = VALUE_MIN_WIDTH
 	_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_value_label.add_theme_font_override("font", GameState.STORY_FONT)
-	_value_label.add_theme_font_size_override("font_size", VALUE_FONT_SIZE)
-	_value_label.add_theme_color_override("font_color", VALUE_COLOR)
-	_value_label.add_theme_color_override("font_outline_color", VALUE_OUTLINE_COLOR)
-	_value_label.add_theme_constant_override("outline_size", VALUE_OUTLINE_SIZE)
-	_value_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_value_label)
+
+
+## A gold, dark-red-outlined label in the story font, shared by every quest's big text.
+static func make_label(font_size: int) -> Label:
+	var label := Label.new()
+	label.add_theme_font_override("font", GameState.STORY_FONT)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", VALUE_COLOR)
+	label.add_theme_color_override("font_outline_color", VALUE_OUTLINE_COLOR)
+	label.add_theme_constant_override("outline_size", VALUE_OUTLINE_SIZE)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
 
 
 func set_value(text: String) -> void:

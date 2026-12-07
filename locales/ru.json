@@ -171,7 +171,6 @@
  "ui.finish": "Готово",
  "ui.coin-controls": "Двигай мешок с деньгами стрелками ←, → или клавишами A, D",
  "ui.press-to-start": "Кликни или нажми любую клавишу, чтобы начать",
- "ui.click-to-continue": "Нажми или Enter, чтобы продолжить",
  "ui.maze-win": "Сыт и доволен!",
  "ui.attempts": "Попыток: %d",
  "ui.continue-to-dialogue": "Продолжить диалог",

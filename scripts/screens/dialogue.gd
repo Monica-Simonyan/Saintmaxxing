@@ -121,6 +121,7 @@ func _build_ui(data: Dictionary) -> void:
 		_fx.add_layer(layer, layer_path, data)
 		add_child(layer)
 		_start_layers.append(layer)
+	_apply_outfit()
 
 	_scene_overlay = _make_layer(null)
 	_scene_overlay.visible = false
@@ -443,8 +444,19 @@ func _show_quest_reward(game: QuestOverlay) -> void:
 
 ## Back from a game: the line offers just the helpful choice, and the hint tooltip says it can be replayed.
 func _return_from_quest() -> void:
+	_apply_outfit()
 	_helps_only = true
 	_show_line(false, true)
+
+
+## Draws the maiden in the set she was last dressed in, if the character has such a layer.
+func _apply_outfit() -> void:
+	var spec: Dictionary = GameState.get_selected_character().get("outfit_layer", {})
+	if spec.is_empty() or GameState.maiden_outfit.is_empty():
+		return
+	for layer in _start_layers:
+		if layer.get_meta("path") == spec.base:
+			layer.texture = load(spec.variant % GameState.maiden_outfit) as Texture2D
 
 
 ## Re-translates whatever is on screen without replaying the line.

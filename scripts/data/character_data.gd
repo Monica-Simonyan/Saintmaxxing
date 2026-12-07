@@ -368,6 +368,10 @@ const ALL: Dictionary = {
 			"res://assets/characters/harlot/harlot.png",
 			"res://assets/characters/harlot/harlot_couple.png",
 		],
+		"outfit_layer": {  # the layer showing the maiden, redrawn in the set she was last dressed in
+			"base": "res://assets/characters/harlot/harlot_couple.png",
+			"variant": "res://assets/characters/harlot/harlot_couple_%s.png",
+		},
 		"dialogue": {
 			"start": {
 				"text": "harlot.start",

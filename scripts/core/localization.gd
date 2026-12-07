@@ -6,7 +6,6 @@ signal language_changed
 
 const LANGUAGES: Array[String] = ["en", "ru"]
 const DEFAULT_LANGUAGE: String = "en"
-const SETTINGS_PATH: String = "user://settings.cfg"
 # The story fonts have no Cyrillic glyphs, so Russian text falls back to these.
 const CYRILLIC_STORY_FONT: Font = preload("res://assets/fonts/RuslanDisplay.ttf")
 const CYRILLIC_DIALOGUE_FONT: Font = preload("res://assets/fonts/Underdog.ttf")
@@ -21,11 +20,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for code in LANGUAGES:
 		_tables[code] = _load_table(code)
-	var settings := ConfigFile.new()
-	if settings.load(SETTINGS_PATH) == OK:
-		var saved: String = settings.get_value("game", "language", DEFAULT_LANGUAGE)
-		if saved in LANGUAGES:
-			language = saved
+	var saved: String = UserSettings.read("game", "language", DEFAULT_LANGUAGE)
+	if saved in LANGUAGES:
+		language = saved
 	var story_font: Font = GameState.STORY_FONT
 	story_font.fallbacks = [CYRILLIC_STORY_FONT, SYMBOL_FONT]
 	var dialogue_font: Font = GameState.DIALOGUE_FONT
@@ -45,11 +42,7 @@ func set_language(code: String) -> void:
 	if code == language or not code in LANGUAGES:
 		return
 	language = code
-	var settings := ConfigFile.new()
-	settings.load(SETTINGS_PATH)
-	settings.set_value("game", "language", code)
-	if settings.save(SETTINGS_PATH) != OK:
-		push_warning("Localization: could not save the language choice.")
+	UserSettings.write("game", "language", code)
 	language_changed.emit()
 
 

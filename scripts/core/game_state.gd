@@ -49,6 +49,7 @@ var quest_up: Array[bool] = []  # per grid slot: card face up
 var quest_pending: Array[int] = []  # slots turned in the current, unfinished attempt
 var quest_turns: int = 0  # completed three-card attempts in the current round
 var quest_levels: Dictionary = {}  # character id -> highest level cleared in a multi-level quest
+var maiden_outfit: String = ""  # the set the maiden was last dressed in during Rose's quest; empty until then
 var _quest_deck: Array[int] = []  # card kind (index into QUEST_CARD_TEXTURES) per grid slot
 
 var characters: Dictionary = CharacterData.ALL.duplicate(true)
@@ -78,6 +79,7 @@ func reset_state() -> void:
 	dialogue_progress = {}
 	completed_quests = {}
 	quest_levels = {}
+	maiden_outfit = ""
 	quest_up = []
 	quest_pending = []
 	quest_turns = 0
@@ -94,6 +96,7 @@ func save_game() -> void:
 	save.set_value("progress", "revealed_outcomes", revealed_outcomes)
 	save.set_value("progress", "completed_quests", completed_quests)
 	save.set_value("progress", "quest_levels", quest_levels)
+	save.set_value("progress", "maiden_outfit", maiden_outfit)
 	save.set_value("progress", "map_intro_shown", map_intro_shown)
 	if save.save(SAVE_PATH) != OK:
 		push_warning("GameState: could not write the save file.")
@@ -118,6 +121,7 @@ func load_game() -> bool:
 	revealed_outcomes = _saved_dictionary(save, "revealed_outcomes")
 	completed_quests = _saved_dictionary(save, "completed_quests")
 	quest_levels = _saved_dictionary(save, "quest_levels")
+	maiden_outfit = str(save.get_value("progress", "maiden_outfit", ""))
 	map_intro_shown = bool(save.get_value("progress", "map_intro_shown", false))
 	for stat_id in stats:
 		stat_changed.emit(stat_id, stats[stat_id], 0)
