@@ -31,6 +31,7 @@ const CHARACTER_ORDER: Array[String] = [
 signal stat_changed(stat_id: String, value: int, applied_delta: int)
 ## The scene or the set of open mini-games changed; the HUD and pause button re-decide what to show.
 signal view_changed
+signal coins_changed(coins: int)
 
 const SAVE_PATH: String = "user://save.cfg"
 const STAT_MAX: int = 100
@@ -49,6 +50,7 @@ var quest_up: Array[bool] = []  # per grid slot: card face up
 var quest_pending: Array[int] = []  # slots turned in the current, unfinished attempt
 var quest_turns: int = 0  # completed three-card attempts in the current round
 var quest_levels: Dictionary = {}  # character id -> highest level cleared in a multi-level quest
+var coins: int = 0  # what the unicorn caught on his last try at the priest's coin quest; carried through the game
 var maiden_outfit: String = ""  # the set the maiden was last dressed in during Rose's quest; empty until then
 var _quest_deck: Array[int] = []  # card kind (index into QUEST_CARD_TEXTURES) per grid slot
 
@@ -57,6 +59,13 @@ var characters: Dictionary = CharacterData.ALL.duplicate(true)
 
 func _ready() -> void:
 	get_tree().scene_changed.connect(view_changed.emit)
+
+
+## Records the coins caught on the latest try of the priest's coin quest.
+func set_coins(amount: int) -> void:
+	coins = amount
+	coins_changed.emit(coins)
+	save_game()
 
 
 func complete_quest(character_id: String) -> void:
@@ -80,9 +89,11 @@ func reset_state() -> void:
 	completed_quests = {}
 	quest_levels = {}
 	maiden_outfit = ""
+	coins = 0
 	quest_up = []
 	quest_pending = []
 	quest_turns = 0
+	coins_changed.emit(coins)
 	for stat_id in stats:
 		stat_changed.emit(stat_id, stats[stat_id], 0)
 
@@ -97,6 +108,7 @@ func save_game() -> void:
 	save.set_value("progress", "completed_quests", completed_quests)
 	save.set_value("progress", "quest_levels", quest_levels)
 	save.set_value("progress", "maiden_outfit", maiden_outfit)
+	save.set_value("progress", "coins", coins)
 	save.set_value("progress", "map_intro_shown", map_intro_shown)
 	if save.save(SAVE_PATH) != OK:
 		push_warning("GameState: could not write the save file.")
@@ -122,9 +134,11 @@ func load_game() -> bool:
 	completed_quests = _saved_dictionary(save, "completed_quests")
 	quest_levels = _saved_dictionary(save, "quest_levels")
 	maiden_outfit = str(save.get_value("progress", "maiden_outfit", ""))
+	coins = int(save.get_value("progress", "coins", 0))
 	map_intro_shown = bool(save.get_value("progress", "map_intro_shown", false))
 	for stat_id in stats:
 		stat_changed.emit(stat_id, stats[stat_id], 0)
+	coins_changed.emit(coins)
 	return true
 
 

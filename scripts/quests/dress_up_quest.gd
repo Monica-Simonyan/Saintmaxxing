@@ -28,6 +28,13 @@ const GIRL_COVERED: String = "girl_covered.png"  # she hides herself with her ar
 const UNDRESSED_TEXT: String = "harlot.undressed"
 const VOICE_PATH: String = "res://assets/audio/narration/%s/brothel_worker/%s.ogg"  # language, clip
 const UNDRESSED_CLIP: String = "undressed"
+const HMM_SOUND: AudioStream = preload("res://assets/audio/rose_hmm.mp3")
+const HMM_START: float = 6.0  # seconds into rose_hmm.mp3 where her "hmm" begins: adjust these two to taste
+const HMM_END: float = 9.0
+const COIN_HINT_TEXT: String = "harlot.coin-hint"
+const COIN_HINT_MARGIN: Vector2 = Vector2(24, 62)  # below the coin purse
+const COIN_HINT_FONT_SIZE: int = 24
+const GIRL_DROP_AREA: Vector2 = Vector2(0.24, 0.85)  # width and height of the drop zone around her, as shares of the screen
 const BUBBLE_SIZE: Vector2 = Vector2(300, 120)
 const BUBBLE_OFFSET: Vector2 = Vector2(70, 70)  # top-left of the bubble from the maiden's centre, beside her face
 const BUBBLE_TEXT_INSET: Vector4 = Vector4(34, 10, 28, 34)  # left, top, right, bottom; the tail takes the bottom
@@ -53,7 +60,16 @@ var _girl_layer: TextureRect
 var _wish_bubble: TextureRect
 var _wish_label: Label
 var _bubble_tween: Tween
+var _coin_hint: Label
+var _drop_zone: Control
+var _dust: GoldDust
+var _hmm: AudioStreamPlayer
+var _bared: bool = false  # a full purse of coins won her over: she stands bare, unashamed
 var _spoken_clip: String = ""  # what her voice last said, so a clip plays once per change of mind
+
+
+func _init() -> void:
+	shows_coin_purse = true
 
 
 func _ready() -> void:
@@ -62,6 +78,7 @@ func _ready() -> void:
 	_build_stage()
 	_build_panel()
 	_build_wish_bubble()
+	_build_coin_offer()
 	_start_round()
 
 
@@ -79,6 +96,61 @@ func _build_stage() -> void:
 	_girl_layer = _add_layer(stage, load(ASSET_DIR + GIRL_DRESSED))
 	for slot in SLOTS:
 		_slot_layers[slot] = _add_layer(stage, null)
+
+
+func _build_coin_offer() -> void:
+	_drop_zone = Control.new()
+	_drop_zone.size = size * GIRL_DROP_AREA
+	_drop_zone.position = Vector2(size.x * STAGE_CENTER - _drop_zone.size.x / 2.0, size.y - _drop_zone.size.y)
+	_drop_zone.mouse_filter = Control.MOUSE_FILTER_PASS
+	_drop_zone.set_drag_forwarding(Callable(), _can_drop_coin, _drop_coin)
+	add_child(_drop_zone)
+
+	_coin_hint = QuestHud.make_label(COIN_HINT_FONT_SIZE)
+	_coin_hint.text = Localization.t(COIN_HINT_TEXT)
+	_coin_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_coin_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_coin_hint.offset_right = -COIN_HINT_MARGIN.x
+	_coin_hint.offset_top = COIN_HINT_MARGIN.y
+	_coin_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_coin_hint)
+	var purse: CoinPurse = get_tree().get_first_node_in_group(CoinPurse.GROUP)
+	if purse:
+		purse.offered.connect(_give_coins)
+
+
+func _can_drop_coin(_at: Vector2, data: Variant) -> bool:
+	return data is int
+
+
+func _drop_coin(_at: Vector2, _data: Variant) -> void:
+	_give_coins()
+
+
+## The coins are handed over for good. Only a purse that caught every coin of the priest's
+## quest, without a miss, soothes her.
+func _give_coins() -> void:
+	var soothed: bool = GameState.coins >= CoinCatch.TOTAL_COINS
+	GameState.set_coins(0)
+	if not soothed:
+		_update_wish_text()
+		_nudge_wish_bubble()
+		return
+	_bared = true
+	_update_wish_text()
+	_play_hmm()
+	_dust = GoldDust.new(size)
+	add_child(_dust)
+
+
+## Plays the HMM_START..HMM_END part of her "hmm" recording.
+func _play_hmm() -> void:
+	if not _hmm:
+		_hmm = AudioStreamPlayer.new()
+		_hmm.stream = HMM_SOUND
+		add_child(_hmm)
+	_hmm.play(HMM_START)
+	get_tree().create_timer(HMM_END - HMM_START).timeout.connect(_hmm.stop)
 
 
 func _build_wish_bubble() -> void:
@@ -203,6 +275,7 @@ func _on_retry() -> void:
 
 func _start_round() -> void:
 	_spoken_clip = ""
+	_bared = false
 	_wish = WISHES.pick_random()
 	for slot in DEFAULT_OUTFIT:
 		_wear(slot, DEFAULT_OUTFIT[slot])
@@ -218,12 +291,25 @@ func _on_item_toggled(pressed: bool, item: Dictionary) -> void:
 ## She voices her wish, unless she has been stripped bare and protests instead.
 func _update_wish_text() -> void:
 	var undressed: bool = SLOTS.all(func(slot: StringName) -> bool: return _worn.get(slot, "").is_empty())
+	_bared = _bared and undressed
+	if not _bared and _dust:
+		_dust.queue_free()
+		_dust = null
+	var protests: bool = undressed and not _bared
 	_wish_label.text = Localization.t(UNDRESSED_TEXT if undressed else _wish.text)
+	_wish_bubble.visible = not _bared
 	var clip: String = UNDRESSED_CLIP if undressed else _wish.clip
+	if _bared:
+		clip = ""
+		Audio.stop_narration()
 	if clip != _spoken_clip:
 		_spoken_clip = clip
-		Audio.play_narration(VOICE_PATH % [Localization.language, clip])
-	_girl_layer.texture = load(ASSET_DIR + (GIRL_COVERED if undressed else GIRL_DRESSED))
+		if not clip.is_empty():
+			Audio.play_narration(VOICE_PATH % [Localization.language, clip])
+	_girl_layer.texture = load(ASSET_DIR + (GIRL_COVERED if protests else GIRL_DRESSED))
+	var offering: bool = protests and GameState.coins > 0
+	_coin_hint.visible = offering
+	_drop_zone.visible = offering
 
 
 ## Puts `item_name` on `slot` (or strips the slot when empty) and syncs the grid highlights.

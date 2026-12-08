@@ -17,6 +17,7 @@ const FINISH_VEIL_COLOR: Color = Color(0.25, 0.25, 0.25, 0.7)
 const FINISH_GAP: int = 24
 const FINISH_FADE_SECONDS: float = 0.4
 
+var shows_coin_purse: bool = false  # games without a top-right HUD leave the carried coins visible
 var _retry_button: Button
 var _finish: Control  # the grey veil with the end-of-game buttons
 var _dim: ColorRect  # the games that flash on a failure keep their DIM_COLOR backdrop here

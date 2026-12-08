@@ -22,6 +22,7 @@ const BEIGE_RADIUS: int = 8
 const BEIGE_BORDER_WIDTH: int = 2
 
 var _button: Button
+var _purse: CoinPurse
 var _back_button: Button
 var _overlay: ColorRect
 var _title: Label
@@ -42,6 +43,9 @@ func _ready() -> void:
 	_set_button_icon(_back_button, BACK_ICON, BACK_ICON_PADDING)
 	_set_button_icon(_settings_button, SETTINGS_ICON, ICON_PADDING)
 	_button = _make_corner_button("II", PAUSE_BUTTON_POS, _pause)
+
+	_purse = CoinPurse.new()
+	add_child(_purse)
 
 	_overlay = ColorRect.new()
 	_overlay.color = OVERLAY_COLOR
@@ -128,6 +132,8 @@ func _refresh_buttons() -> void:
 	var panels_closed: bool = not _overlay.visible and not _settings_panel.visible
 	_button.visible = not intro and panels_closed
 	_settings_button.visible = _button.visible
+	var purse_free: bool = get_tree().get_nodes_in_group(GameState.QUEST_GROUP).all(func(quest: Node) -> bool: return quest.shows_coin_purse)
+	_purse.visible = _button.visible and purse_free
 	_back_button.visible = panels_closed and (in_quest or (_button.visible and GameState.is_scene_open(GameState.DIALOGUE_SCENE)))
 
 

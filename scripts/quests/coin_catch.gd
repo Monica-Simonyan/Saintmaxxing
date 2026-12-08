@@ -135,6 +135,7 @@ func _process(delta: float) -> void:
 				return
 	if _spawned == TOTAL_COINS and _coins.is_empty():
 		_over = true
+		GameState.set_coins(count)
 		_offer_finish([_continue_option(), _replay_option()])
 
 
@@ -210,6 +211,7 @@ func _miss() -> void:
 		_over = true
 		for coin in _coins.duplicate():
 			_remove_coin(coin)
+		GameState.set_coins(count)
 		_offer_retry()
 
 
