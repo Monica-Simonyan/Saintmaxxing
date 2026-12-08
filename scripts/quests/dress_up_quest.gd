@@ -32,6 +32,8 @@ const HMM_SOUND: AudioStream = preload("res://assets/audio/rose_hmm.mp3")
 const HMM_START: float = 6.0  # seconds into rose_hmm.mp3 where her "hmm" begins: adjust these two to taste
 const HMM_END: float = 9.0
 const COIN_HINT_TEXT: String = "harlot.coin-hint"
+const COIN_ACCEPTED_TEXT: String = "harlot.coin-accepted"
+const COIN_TOO_FEW_TEXT: String = "harlot.coin-too-few"
 const COIN_HINT_MARGIN: Vector2 = Vector2(24, 62)  # below the coin purse
 const COIN_HINT_FONT_SIZE: int = 24
 const GIRL_DROP_AREA: Vector2 = Vector2(0.24, 0.85)  # width and height of the drop zone around her, as shares of the screen
@@ -130,10 +132,13 @@ func _drop_coin(_at: Vector2, _data: Variant) -> void:
 ## The coins are handed over for good. Only a purse that caught every coin of the priest's
 ## quest, without a miss, soothes her.
 func _give_coins() -> void:
+	if not _drop_zone.visible:
+		return  # she is not asking for money (the keyboard can offer it at any time)
 	var soothed: bool = GameState.coins >= CoinCatch.TOTAL_COINS
 	GameState.set_coins(0)
 	if not soothed:
 		_update_wish_text()
+		_wish_label.text = Localization.t(COIN_TOO_FEW_TEXT)
 		_nudge_wish_bubble()
 		return
 	_bared = true
@@ -296,8 +301,8 @@ func _update_wish_text() -> void:
 		_dust.queue_free()
 		_dust = null
 	var protests: bool = undressed and not _bared
-	_wish_label.text = Localization.t(UNDRESSED_TEXT if undressed else _wish.text)
-	_wish_bubble.visible = not _bared
+	var text: String = COIN_ACCEPTED_TEXT if _bared else (UNDRESSED_TEXT if undressed else _wish.text)
+	_wish_label.text = Localization.t(text)
 	var clip: String = UNDRESSED_CLIP if undressed else _wish.clip
 	if _bared:
 		clip = ""

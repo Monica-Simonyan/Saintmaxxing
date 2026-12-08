@@ -179,6 +179,8 @@
  "ui.maze-hud": "Level %d   Score %d   Best %d",
  "harlot.undressed": "Why so nasty?! Cover me up!",
  "harlot.coin-hint": "Drag a coin onto her",
+ "harlot.coin-accepted": "Hmm, uhum",
+ "harlot.coin-too-few": "You are too broke to see my twin sisters",
  "harlot.wish-floral": "Today I am feeling floral",
  "harlot.wish-lace": "Perhaps a set of elegant lace?",
  "harlot.wish-ruffle": "Hmm, I do love a nice ruffle",
