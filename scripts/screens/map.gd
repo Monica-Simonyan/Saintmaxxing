@@ -60,7 +60,6 @@ func _ready() -> void:
 
 	resized.connect(_place_tags)
 	_place_tags()
-	Localization.language_changed.connect(_apply_language)
 	_open_scroll_after_reveal()
 
 
@@ -74,7 +73,7 @@ func _open_scroll_after_reveal() -> void:
 		GameState.map_intro_shown = true
 		GameState.save_game()
 		var voice: Array[String] = []
-		var intro_voice: String = INTRO_VOICE_PATH % Localization.language
+		var intro_voice: String = INTRO_VOICE_PATH % Localization.LANGUAGE
 		if ResourceLoader.exists(intro_voice):
 			voice.append(intro_voice)
 		_show_scroll(func() -> String: return Localization.t("scroll.intro"), StatsHud.play_intro_tour, voice, INTRO_VOICE_SPEED)
@@ -128,10 +127,8 @@ func _wait_for_see_changes() -> void:
 	button.offset_bottom = -CHANGES_BUTTON_BOTTOM
 	veil.add_child(button)
 	button.grab_focus.call_deferred()
-	var retranslate := func() -> void: button.text = Localization.t("map.see-changes")
-	Localization.language_changed.connect(retranslate)
+	button.text = Localization.t("map.see-changes")
 	create_tween().tween_property(veil, "modulate:a", 1.0, VEIL_FADE)
-	button.tree_exited.connect(func() -> void: Localization.language_changed.disconnect(retranslate))
 	await button.pressed
 	veil.queue_free()
 
@@ -150,13 +147,6 @@ func _flash_in(overlay: TextureRect) -> void:
 	tween.tween_property(flash, "modulate:a", 0.0, REVEAL_FLASH_OUT)
 	await tween.finished
 	flash.queue_free()
-
-
-## Re-translates the map tags.
-func _apply_language() -> void:
-	for character_id in _tags:
-		(_tags[character_id] as Button).text = Localization.t(GameState.get_character(character_id).get("name", ""))
-	_place_tags()
 
 
 ## Unrolls a scroll with the text text_for returns; dismissing it runs on_dismiss.

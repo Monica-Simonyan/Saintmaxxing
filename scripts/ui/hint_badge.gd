@@ -74,7 +74,6 @@ func _ready() -> void:
 	_tip.add_child(_tip_label)
 	add_child(_tip)
 
-	Localization.language_changed.connect(_apply_language)
 	_apply_language()
 
 

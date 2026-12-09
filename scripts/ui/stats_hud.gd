@@ -141,7 +141,7 @@ func play_intro_tour() -> void:
 		if tour_id != _tour_id:
 			return  # the tour was cut short (e.g. a restart) while waiting; _end_tour already reset everything
 		_place_tour_hint()
-		Audio.play_narration(NARRATION_PATH % [Localization.language, stat["id"]], NARRATION_SPEED)
+		Audio.play_narration(NARRATION_PATH % [Localization.LANGUAGE, stat["id"]], NARRATION_SPEED)
 		await _tour_advanced
 		if tour_id != _tour_id:
 			return

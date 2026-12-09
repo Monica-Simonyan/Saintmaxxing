@@ -24,7 +24,7 @@ var _label: RichTextLabel
 var _hint: Label
 
 
-## text_for returns the (BBCode) text, and is called again when the language changes.
+## text_for returns the (BBCode) text.
 ## voice_paths are narrator clips read one after another, at voice_speed, once the scroll is open; they stop when it closes.
 func _init(text_for: Callable, hint_key: String = "scroll.hint", voice_paths: Array[String] = [], voice_speed: float = 1.0) -> void:
 	_text_for = text_for
@@ -86,7 +86,6 @@ func _ready() -> void:
 	_hint.add_theme_color_override("font_color", TEXT_COLOR)
 	scroll.add_child(_hint)
 
-	Localization.language_changed.connect(_apply_language)
 	_apply_language()
 	_read_aloud()
 

@@ -14,6 +14,7 @@ var _starting: bool = false
 var _new_game_button: Button
 var _settings_button: Button
 var _exit_button: Button
+var _confirm: ConfirmPanel
 
 
 func _ready() -> void:
@@ -21,7 +22,6 @@ func _ready() -> void:
 	play_button.pressed.connect(_on_play_pressed)
 	_build_buttons()
 	_apply_language()
-	Localization.language_changed.connect(_apply_language)
 	unicorn.texture = UNICORN_TEXTURE
 	unicorn.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	unicorn.stretch_mode = TextureRect.STRETCH_SCALE
@@ -85,10 +85,25 @@ func _on_play_pressed() -> void:
 		SceneTransition.change_scene(GameState.UNICORN_MONOLOGUE_SCENE, 0.2)
 
 
+## Wiping a save is irreversible, so it asks first.
 func _on_new_game_pressed() -> void:
-	if _starting:
+	if _starting or _confirm:
 		return
+	_confirm = ConfirmPanel.new("menu.new-game-confirm", "menu.new-game-erase", "ui.cancel")
+	_confirm.cancelled.connect(_close_confirm)
+	_confirm.confirmed.connect(_start_new_game)
+	add_child(_confirm)
+
+
+func _close_confirm() -> void:
+	_confirm.queue_free()
+	_confirm = null
+	_new_game_button.grab_focus()
+
+
+func _start_new_game() -> void:
 	_starting = true
+	_confirm.queue_free()
 	GameState.clear_save()
 	GameState.reset_state()
 	SceneTransition.change_scene(GameState.UNICORN_MONOLOGUE_SCENE, 0.2)

@@ -1,14 +1,12 @@
 class_name SettingsPanel
 extends ColorRect
-## Gray full-screen overlay with the language buttons, the two volume sliders and the fullscreen
+## Gray full-screen overlay with the two volume sliders and the fullscreen
 ## toggle on a MenuPanel card; owned by PauseMenu.
 
 signal closed
 
 const PANEL_WIDTH: float = 720.0
 const CLOSE_BUTTON_SIZE: Vector2 = Vector2(220, 56)
-const LANGUAGE_BUTTON_SIZE: Vector2 = Vector2(150, 44)
-const LANGUAGE_FONT_SIZE: int = 20
 const LABEL_FONT_SIZE: int = 26
 const SLIDER_LABEL_WIDTH: float = 300.0
 const SLIDER_SIZE: Vector2 = Vector2(220, 28)
@@ -18,13 +16,12 @@ const ROW_GAP: int = 12
 const CHECK_RING_RADIUS: int = 6
 
 var _title: Label
-var _language_label: Label
 var _volume_label: Label
 var _close_button: Button
 var _master_label: Label
 var _music_label: Label
 var _fullscreen_check: CheckButton
-var _language_buttons: Dictionary = {}  # language code -> Button
+var _first_slider: HSlider
 
 
 func _init(shade: Color) -> void:
@@ -47,22 +44,6 @@ func _init(shade: Color) -> void:
 
 	_title = MenuPanel.make_title()
 	box.add_child(_title)
-	box.add_child(MenuPanel.make_separator())
-
-	_language_label = _make_label()
-	_language_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_language_label)
-	var languages := HBoxContainer.new()
-	languages.alignment = BoxContainer.ALIGNMENT_CENTER
-	languages.add_theme_constant_override("separation", ROW_GAP)
-	box.add_child(languages)
-	for code in Localization.LANGUAGES:
-		var language_button := Button.new()
-		language_button.custom_minimum_size = LANGUAGE_BUTTON_SIZE
-		MenuButtonStyle.apply(language_button, LANGUAGE_FONT_SIZE)
-		language_button.pressed.connect(Localization.set_language.bind(code))
-		languages.add_child(language_button)
-		_language_buttons[code] = language_button
 	box.add_child(MenuPanel.make_separator())
 
 	_volume_label = _make_label()
@@ -91,12 +72,11 @@ func _init(shade: Color) -> void:
 	_close_button.pressed.connect(closed.emit)
 	box.add_child(_close_button)
 
-	Localization.language_changed.connect(_apply_language)
 	_apply_language()
 
 
 func focus_first() -> void:
-	_language_buttons[Localization.LANGUAGES[0]].grab_focus()
+	_first_slider.grab_focus()
 
 
 func _make_label() -> Label:
@@ -107,7 +87,7 @@ func _make_label() -> Label:
 	return label
 
 
-## One "label + slider + percent" row for a bus volume; returns the label so the language can refresh it.
+## One "label + slider + percent" row for a bus volume; returns the label.
 func _add_slider(parent: Control, bus: StringName) -> Label:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -124,6 +104,8 @@ func _add_slider(parent: Control, bus: StringName) -> Label:
 	slider.value = Audio.get_volume(bus)
 	slider.add_theme_stylebox_override("focus", KeyboardFocus.ring_style(CHECK_RING_RADIUS))
 	row.add_child(slider)
+	if not _first_slider:
+		_first_slider = slider
 	var percent := _make_label()
 	percent.custom_minimum_size.x = PERCENT_LABEL_WIDTH
 	percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -139,15 +121,8 @@ func _add_slider(parent: Control, bus: StringName) -> Label:
 
 func _apply_language() -> void:
 	_title.text = Localization.t("ui.settings")
-	_language_label.text = Localization.t("settings.language")
 	_volume_label.text = Localization.t("settings.volume")
 	_master_label.text = Localization.t("settings.master-volume")
 	_music_label.text = Localization.t("settings.music-volume")
 	_fullscreen_check.text = Localization.t("settings.fullscreen")
 	_close_button.text = Localization.t("ui.close")
-	for code in _language_buttons:
-		var language_button: Button = _language_buttons[code]
-		var active: bool = code == Localization.language
-		language_button.text = Localization.t("language." + code)
-		language_button.disabled = active
-		language_button.modulate.a = 1.0 if active else 0.6

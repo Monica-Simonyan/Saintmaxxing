@@ -84,7 +84,6 @@ func _ready() -> void:
 	_build_ui(data)
 	if data.has("music"):
 		Audio.play_music(load(data["music"]) as AudioStream)
-	Localization.language_changed.connect(_apply_language)
 	show_dialogue_node(GameState.dialogue_progress.get(GameState.selected_character_id, data.get("start_node", "start")))
 
 
@@ -291,7 +290,7 @@ func _apply_expression(node_data: Dictionary) -> void:
 
 ## Voiceover clip of the selected character for a node's text key suffix (so nodes sharing a line share a clip) or a quest clip name.
 func _voice_path(clip: String) -> String:
-	return VOICE_PATH % [Localization.language, GameState.selected_character_id, clip]
+	return VOICE_PATH % [Localization.LANGUAGE, GameState.selected_character_id, clip]
 
 
 func show_dialogue_node(node_key: String) -> void:
@@ -458,17 +457,6 @@ func _apply_outfit() -> void:
 	for layer in _start_layers:
 		if layer.get_meta("path") == spec.base:
 			layer.texture = load(spec.variant % GameState.maiden_outfit) as Texture2D
-
-
-## Re-translates whatever is on screen without replaying the line.
-func _apply_language() -> void:
-	if _current_node.is_empty():
-		return
-	if not _showing_scene:
-		_show_line(false)
-	elif not _outcome_key.is_empty():
-		_outcome_label.text = Localization.t(_outcome_key)
-		TextFit.shrink_to_fit(_outcome_label, OUTCOME_FONT_SIZE)
 
 
 ## Trims the speech cloud to its text.

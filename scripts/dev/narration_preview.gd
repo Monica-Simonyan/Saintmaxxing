@@ -40,14 +40,6 @@ func _ready() -> void:
 	tour.pressed.connect(_play_stats_tour)
 	box.add_child(tour)
 
-	var language := Button.new()
-	language.text = "Language: %s" % Localization.language
-	language.pressed.connect(func() -> void:
-		var next: String = Localization.LANGUAGES[(Localization.LANGUAGES.find(Localization.language) + 1) % Localization.LANGUAGES.size()]
-		Localization.set_language(next)
-		language.text = "Language: %s" % next)
-	box.add_child(language)
-
 	var open := Button.new()
 	open.text = "Open news scroll"
 	open.pressed.connect(_open_scroll)

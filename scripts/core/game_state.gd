@@ -52,6 +52,7 @@ var quest_pending: Array[int] = []  # slots turned in the current, unfinished at
 var quest_turns: int = 0  # completed three-card attempts in the current round
 var quest_levels: Dictionary = {}  # character id -> highest level cleared in a multi-level quest
 var coins: int = 0  # what the unicorn caught on his last try at the priest's coin quest; carried through the game
+var rose_paid: bool = false  # the maiden has taken the unicorn's coins once; she never protests again
 var maiden_outfit: String = ""  # the set the maiden was last dressed in during Rose's quest; empty until then
 var _quest_deck: Array[int] = []  # card kind (index into QUEST_CARD_TEXTURES) per grid slot
 
@@ -90,6 +91,7 @@ func reset_state() -> void:
 	completed_quests = {}
 	quest_levels = {}
 	maiden_outfit = ""
+	rose_paid = false
 	coins = 0
 	quest_up = []
 	quest_pending = []
@@ -109,6 +111,7 @@ func save_game() -> void:
 	save.set_value("progress", "completed_quests", completed_quests)
 	save.set_value("progress", "quest_levels", quest_levels)
 	save.set_value("progress", "maiden_outfit", maiden_outfit)
+	save.set_value("progress", "rose_paid", rose_paid)
 	save.set_value("progress", "coins", coins)
 	save.set_value("progress", "map_intro_shown", map_intro_shown)
 	save.set_value("progress", "version", SAVE_VERSION)
@@ -139,6 +142,7 @@ func load_game() -> bool:
 	completed_quests = _saved_dictionary(save, "completed_quests")
 	quest_levels = _saved_dictionary(save, "quest_levels")
 	maiden_outfit = str(save.get_value("progress", "maiden_outfit", ""))
+	rose_paid = save.get_value("progress", "rose_paid", false) == true
 	coins = maxi(_saved_int(save.get_value("progress", "coins", 0), 0), 0)
 	map_intro_shown = bool(save.get_value("progress", "map_intro_shown", false))
 	for stat_id in stats:

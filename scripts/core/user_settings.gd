@@ -1,6 +1,6 @@
 class_name UserSettings
 extends RefCounted
-## The player's choices (language, volumes, fullscreen), kept in one file between runs.
+## The player's choices (volumes, fullscreen), kept in one file between runs.
 
 const PATH: String = "user://settings.cfg"
 

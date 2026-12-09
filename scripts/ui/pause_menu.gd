@@ -78,7 +78,6 @@ func _ready() -> void:
 	_settings_panel.closed.connect(_close_settings)
 	add_child(_settings_panel)
 
-	Localization.language_changed.connect(_apply_language)
 	_set_ending_mode(false)
 	GameState.view_changed.connect(_refresh_buttons)
 	_refresh_buttons.call_deferred()  # the first scene is not in the tree yet

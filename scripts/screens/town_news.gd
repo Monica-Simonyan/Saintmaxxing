@@ -22,7 +22,7 @@ static func voice_paths() -> Array[String]:
 		clips.append(key.replace("-", "_"))
 	var paths: Array[String] = []
 	for clip in clips:
-		var path: String = VOICE_PATH % [Localization.language, clip]
+		var path: String = VOICE_PATH % [Localization.LANGUAGE, clip]
 		if ResourceLoader.exists(path):
 			paths.append(path)
 	return paths

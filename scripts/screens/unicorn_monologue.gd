@@ -32,7 +32,6 @@ func _ready() -> void:
 	MenuButtonStyle.apply(continue_button, 28)
 	continue_button.pressed.connect(_on_continue)
 	_update_button_text()
-	Localization.language_changed.connect(_apply_language)
 	await _drift_unicorn_in()
 	_busy = false
 	_show_next_line()
@@ -125,7 +124,7 @@ func _show_next_line() -> void:
 	tween.tween_property(bubble, "modulate:a", 1.0, LINE_FADE_IN)
 	await tween.finished
 
-	Audio.play_narration(VOICE_PATH % [Localization.language, line_number])
+	Audio.play_narration(VOICE_PATH % [Localization.LANGUAGE, line_number])
 	await _type_text(bubble, line_number)
 	_busy = false
 
@@ -153,7 +152,7 @@ func _line_text(line_number: int) -> String:
 	return Localization.t("monologue.line-%d" % line_number)
 
 
-## Types the line out; the text is looked up each step so a language change mid-line takes effect.
+## Types the line out; the text is looked up each step.
 func _type_text(label: RichTextLabel, line_number: int) -> void:
 	_is_typing = true
 	_skip_typing = false
@@ -177,13 +176,6 @@ func _type_text(label: RichTextLabel, line_number: int) -> void:
 ## The button skips the intro while the unicorn talks and becomes "Begin" after her last line.
 func _update_button_text() -> void:
 	continue_button.text = Localization.t("monologue.begin" if _finished else "monologue.skip")
-
-
-func _apply_language() -> void:
-	_update_button_text()
-	for bubble in _bubbles:
-		if bubble != _typing_bubble:
-			bubble.text = _line_text(_bubbles[bubble])
 
 
 func _finish_monologue() -> void:

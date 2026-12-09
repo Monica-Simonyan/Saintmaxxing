@@ -2,13 +2,13 @@ class_name MazeScenery
 extends RefCounted
 ## The glitter maze's backdrop dressing: a dark vignette and slow red specks drifting upward.
 
-const VIGNETTE_COLOR: Color = Color(0.03, 0.0, 0.02, 0.55)
+const VIGNETTE_COLOR: Color = Color(0.0, 0.03, 0.04, 0.55)
 const VIGNETTE_CLEAR_UNTIL: float = 0.55  # share of the radius that stays untouched
 const MOTE_COUNT: int = 16
 const MOTE_SECONDS: float = 8.0
 const MOTE_SPEED_RANGE: Vector2 = Vector2(8.0, 28.0)
 const MOTE_SIZE_RANGE: Vector2 = Vector2(1.5, 4.0)
-const MOTE_COLOR: Color = Color(0.9, 0.2, 0.25, 0.35)
+const MOTE_COLOR: Color = Color(0.3, 0.9, 0.85, 0.35)
 
 
 static func add_vignette(parent: Control) -> void:

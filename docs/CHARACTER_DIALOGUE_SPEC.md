@@ -54,7 +54,7 @@ Stats: `love`, `faith`, `justice`, `magic`. Outcome keys used so far: `converted
 
 ## 3. Dialogue nodes
 
-All displayed text is a key into `locales/en.json` and `locales/ru.json` (looked up with `Localization.t`). Add a new line to both files; the English one is the fallback.
+All displayed text is a key into `locales/en.json` (looked up with `Localization.t`).
 
 ```gdscript
 "n11": {

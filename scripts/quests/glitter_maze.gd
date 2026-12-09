@@ -76,7 +76,7 @@ const BANNER_IN_SECONDS: float = 0.35
 const BANNER_OUT_SECONDS: float = 0.3
 
 # --- Look ---
-const BACKGROUND_COLOR: Color = Color(0.08, 0.01, 0.03, 0.88)  # the vampire's den stays visible
+const BACKGROUND_COLOR: Color = Color(0.01, 0.07, 0.08, 0.88)  # the vampire's den stays visible
 const RAIL_PULSE_SECONDS: float = 1.8
 const BAT_COLOR: Color = Color(1, 1, 1, 0.8)  # painted bats, slightly see-through so they sit behind the maze
 const BURST_COUNT: int = 24

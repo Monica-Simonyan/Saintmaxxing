@@ -144,6 +144,7 @@ func _give_coins() -> void:
 		_nudge_wish_bubble()
 		return
 	_bared = true
+	GameState.rose_paid = true
 	_update_wish_text()
 	_play_hmm()
 	_dust = GoldDust.new(size)
@@ -267,7 +268,7 @@ func _make_item_button(item: Dictionary) -> Button:
 
 
 func _on_finish() -> void:
-	if _bared:
+	if _bared or (GameState.rose_paid and SLOTS.all(func(slot: StringName) -> bool: return _worn.get(slot, "").is_empty())):
 		GameState.maiden_outfit = NAKED_OUTFIT  # the background shows her bare
 		_offer_finish([_continue_option(), _replay_option()])
 	elif _worn.get(&"top") == _wish.top and _worn.get(&"bottom") == _wish.bottom:
@@ -305,17 +306,21 @@ func _update_wish_text() -> void:
 	if not _bared and _dust:
 		_dust.queue_free()
 		_dust = null
-	var protests: bool = undressed and not _bared
-	var text: String = COIN_ACCEPTED_TEXT if _bared else (UNDRESSED_TEXT if undressed else _wish.text)
+	var protests: bool = undressed and not GameState.rose_paid
+	var text: String = _wish.text
+	if _bared:
+		text = COIN_ACCEPTED_TEXT
+	elif protests:
+		text = UNDRESSED_TEXT
 	_wish_label.text = Localization.t(text)
-	var clip: String = UNDRESSED_CLIP if undressed else _wish.clip
+	var clip: String = UNDRESSED_CLIP if protests else _wish.clip
 	if _bared:
 		clip = ""
 		Audio.stop_narration()
 	if clip != _spoken_clip:
 		_spoken_clip = clip
 		if not clip.is_empty():
-			Audio.play_narration(VOICE_PATH % [Localization.language, clip])
+			Audio.play_narration(VOICE_PATH % [Localization.LANGUAGE, clip])
 	_girl_layer.texture = load(ASSET_DIR + (GIRL_COVERED if protests else GIRL_DRESSED))
 	var offering: bool = protests and GameState.coins > 0
 	_coin_hint.visible = offering
