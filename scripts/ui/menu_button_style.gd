@@ -7,9 +7,20 @@ const HOVER_TINT: Color = Color(1.06, 1.0, 0.96)
 const PRESSED_TINT: Color = Color(0.9, 0.82, 0.82)
 const PADDING: Vector2 = Vector2(28, 12)
 const RING_RADIUS: int = 18
+const DEFAULT_FONT_SIZE: int = 24
 
 
-static func apply(button: Button, font_size: int = 24) -> void:
+## A styled Button; `text` and `min_size` may be left empty when they are set later or by the layout.
+static func create(text: String, font_size: int, min_size: Vector2, on_pressed: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = min_size
+	apply(button, font_size)
+	button.pressed.connect(on_pressed)
+	return button
+
+
+static func apply(button: Button, font_size: int = DEFAULT_FONT_SIZE) -> void:
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_font_override("font", GameState.STORY_FONT)
 	button.add_theme_font_size_override("font_size", font_size)

@@ -60,11 +60,6 @@ func _input(event: InputEvent) -> void:
 
 
 func _add_button(parent: Control, text_key: String, on_pressed: Callable) -> Button:
-	var button := Button.new()
-	button.text = Localization.t(text_key)
-	button.custom_minimum_size = BUTTON_SIZE
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	MenuButtonStyle.apply(button, BUTTON_FONT_SIZE)
-	button.pressed.connect(on_pressed)
+	var button := MenuButtonStyle.create(Localization.t(text_key), BUTTON_FONT_SIZE, BUTTON_SIZE, on_pressed)
 	parent.add_child(button)
 	return button

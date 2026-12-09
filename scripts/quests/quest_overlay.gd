@@ -81,13 +81,10 @@ func reward_scroll_key() -> String:
 
 func _offer_retry() -> void:
 	if _retry_button == null:
-		_retry_button = Button.new()
-		_retry_button.text = Localization.t("ui.retry")
-		MenuButtonStyle.apply(_retry_button, RETRY_FONT_SIZE)
+		_retry_button = MenuButtonStyle.create(Localization.t("ui.retry"), RETRY_FONT_SIZE, Vector2.ZERO, _on_retry)
 		_retry_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		_retry_button.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		_retry_button.grow_vertical = Control.GROW_DIRECTION_BOTH
-		_retry_button.pressed.connect(_on_retry)
 		add_child(_retry_button)
 	_retry_button.visible = true
 	_retry_button.grab_focus.call_deferred()
@@ -116,10 +113,7 @@ func _offer_finish(options: Array[Dictionary]) -> void:
 	row.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_finish.add_child(row)
 	for option in options:
-		var button := Button.new()
-		button.text = option.text
-		MenuButtonStyle.apply(button, RETRY_FONT_SIZE)
-		button.pressed.connect(func() -> void:
+		var button := MenuButtonStyle.create(option.text, RETRY_FONT_SIZE, Vector2.ZERO, func() -> void:
 			_hide_finish()
 			option.action.call())
 		row.add_child(button)

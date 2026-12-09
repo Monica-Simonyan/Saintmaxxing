@@ -50,10 +50,7 @@ func _ready() -> void:
 	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(label)
 
-	var start := Button.new()
-	start.text = Localization.t("ui.start-quest")
-	MenuButtonStyle.apply(start, BUTTON_FONT_SIZE)
-	start.pressed.connect(started.emit)
+	var start := MenuButtonStyle.create(Localization.t("ui.start-quest"), BUTTON_FONT_SIZE, Vector2.ZERO, started.emit)
 	content.add_child(start)
 	start.grab_focus.call_deferred()
 

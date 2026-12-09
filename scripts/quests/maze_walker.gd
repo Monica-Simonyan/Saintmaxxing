@@ -29,5 +29,3 @@ func reverse() -> void:
 	heading = -heading
 
 
-func is_moving() -> bool:
-	return from_tile != to_tile

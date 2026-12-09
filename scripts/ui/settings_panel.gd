@@ -65,11 +65,8 @@ func _init(shade: Color) -> void:
 	_fullscreen_check.toggled.connect(DisplaySettings.set_fullscreen)
 	box.add_child(_fullscreen_check)
 
-	_close_button = Button.new()
-	_close_button.custom_minimum_size = CLOSE_BUTTON_SIZE
+	_close_button = MenuButtonStyle.create("", MenuButtonStyle.DEFAULT_FONT_SIZE, CLOSE_BUTTON_SIZE, closed.emit)
 	_close_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	MenuButtonStyle.apply(_close_button)
-	_close_button.pressed.connect(closed.emit)
 	box.add_child(_close_button)
 
 	_apply_language()

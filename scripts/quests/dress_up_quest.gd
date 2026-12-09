@@ -247,11 +247,8 @@ func _build_panel() -> void:
 		grid.add_child(_make_item_button(item))
 	grid.get_child(0).grab_focus.call_deferred()
 
-	var finish := Button.new()
-	finish.text = Localization.t("ui.finish")
-	MenuButtonStyle.apply(finish, FINISH_FONT_SIZE)
+	var finish := MenuButtonStyle.create(Localization.t("ui.finish"), FINISH_FONT_SIZE, Vector2.ZERO, _on_finish)
 	finish.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	finish.pressed.connect(_on_finish)
 	panel.add_child(finish)
 
 

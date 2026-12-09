@@ -84,11 +84,7 @@ func _ready() -> void:
 
 
 func _make_menu_button(on_pressed: Callable) -> Button:
-	var button := Button.new()
-	button.custom_minimum_size = MENU_BUTTON_SIZE
-	MenuButtonStyle.apply(button)
-	button.pressed.connect(on_pressed)
-	return button
+	return MenuButtonStyle.create("", MenuButtonStyle.DEFAULT_FONT_SIZE, MENU_BUTTON_SIZE, on_pressed)
 
 
 func _set_button_icon(button: Button, icon: Texture2D, padding: int) -> void:

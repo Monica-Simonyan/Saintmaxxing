@@ -37,27 +37,16 @@ func _build_buttons() -> void:
 	holder.add_child(column)
 	play_button.reparent(column, false)
 
-	_new_game_button = Button.new()
-	_new_game_button.custom_minimum_size = BUTTON_SIZE
-	_new_game_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_new_game_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	MenuButtonStyle.apply(_new_game_button, BUTTON_FONT_SIZE)
-	_new_game_button.pressed.connect(_on_new_game_pressed)
+	_new_game_button = _add_option_button(column, _on_new_game_pressed)
 	_new_game_button.visible = GameState.has_save()
-	column.add_child(_new_game_button)
-
 	_settings_button = _add_option_button(column, PauseMenu.open_settings)
 	if not OS.has_feature("web"):  # a browser tab can't be closed by the page
 		_exit_button = _add_option_button(column, get_tree().quit)
 
 
 func _add_option_button(column: Container, on_pressed: Callable) -> Button:
-	var button := Button.new()
-	button.custom_minimum_size = BUTTON_SIZE
+	var button := MenuButtonStyle.create("", BUTTON_FONT_SIZE, BUTTON_SIZE, on_pressed)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	MenuButtonStyle.apply(button, BUTTON_FONT_SIZE)
-	button.pressed.connect(on_pressed)
 	column.add_child(button)
 	return button
 
