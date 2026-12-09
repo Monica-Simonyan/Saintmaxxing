@@ -39,7 +39,6 @@ Follow this for every new character so they all behave and look alike.
 	"outcome_overlays": {"converted": "res://assets/map/church_good.png", "spared": "res://assets/map/church_bad.png"},  # optional: full-map art painted once the conversation ends
 	"bubble_rect": Rect2(270, 20, 480, 190),   # optional: NPC cloud position
 	"choices_rect": Rect2(770, 40, 360, 270),  # optional: choices cloud position
-	"choices_opacity": 1.0,                    # optional
 	"outcome_on_top": false,             # true to show the outcome text at the top of the screen instead of the bottom
 	"hint_game": "coins",                # optional: "coins", "cards", "dress", "maze" or "placeholder"; the starred hint opens that mini-game
 	"hint_levels": 4,                    # optional: levels of a multi-level game; the hint icon opens the next one until all are cleared
@@ -82,7 +81,7 @@ Rules (taken from the chart):
 4. An ending is a node with `"choices": []`; its `text` is the outcome text.
 5. Endings that convert the character carry `"converted": true`; all others count as `spared`.
 6. A choice with `next: ""` leaves immediately and counts as `spared`.
-7. Design choice labels to fit the 12px choices cloud (Rose's longest set is the benchmark).
+7. Design choice labels to fit the choices cloud (Rose's longest set is the benchmark).
 
 ## 4. Runtime flow
 
@@ -94,8 +93,8 @@ Rules (taken from the chart):
    (clamped 0-100, emits `stat_changed`).
 5. The ending shows `scene` full screen with the outcome text; click or Esc returns to
    the map. The stats bar is hidden meanwhile and shows `+N`/`-N` popups on return.
-6. Finished characters' tags are dimmed and disabled. State is in memory only.
-7. No Back button and no Esc mid-conversation.
+6. Finished characters' tags are dimmed and disabled. Progress is saved to `user://save.cfg` (stats, finished conversations, quests, coins); the node reached mid-conversation (`dialogue_progress`) is kept in memory only.
+7. Mid-conversation, the Back corner button and Esc (pause menu) leave to the map; the conversation resumes at the saved node.
 
 ## 5. Illustrated layout (`dialogue.tscn/.gd`)
 
@@ -133,9 +132,6 @@ dialogue come from the character data. Used by every character (Rose, priest, wi
    text fit, stat changes and the lock.
 7. Screenshot each ending and the map tag.
 
-## 9. Open questions per remaining character (priest, witch, vampire)
+## 9. Open questions
 
-- Final dialogue chart?
-- Illustration layers for each ending?
-- Stat effects for converted vs spared?
-- Reuse Rose's illustrated layout?
+None outstanding: all four characters have final charts, layouts and effects.

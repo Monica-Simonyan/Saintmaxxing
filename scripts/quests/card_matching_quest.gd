@@ -52,6 +52,9 @@ func _ready() -> void:
 	if _is_out_of_turns():
 		_busy = true
 		_offer_retry()
+	elif _cards.all(func(c: QuestCard) -> bool: return c.face_up):
+		_busy = true  # reopened after winning: the board is complete, so offer the way on again
+		_offer_finish([_continue_option(), _replay_option()])
 
 
 ## Lays the deck out in the grid, restoring which cards are face up from GameState.

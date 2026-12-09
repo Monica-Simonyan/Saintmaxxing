@@ -207,6 +207,8 @@ func _resume() -> void:
 
 
 func _restart() -> void:
+	if SceneTransition.is_transitioning():
+		return  # the scene change would be dropped after the progress was already wiped
 	_set_ending_mode(false)
 	_resume()
 	GameState.reset_state()

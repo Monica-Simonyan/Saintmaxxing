@@ -296,6 +296,7 @@ func _voice_path(clip: String) -> String:
 
 func show_dialogue_node(node_key: String) -> void:
 	if not _dialogue_nodes.has(node_key):
+		GameState.dialogue_progress.erase(GameState.selected_character_id)  # a stale resume point would loop here
 		_leave_conversation()
 		return
 
@@ -433,11 +434,11 @@ func _show_quest_reward(game: QuestOverlay) -> void:
 	if key.is_empty():
 		key = GameState.get_selected_character().get("quest_scroll", "")
 	var voice: Array[String] = [_voice_path(QUEST_SCROLL_CLIP)]
+	GameState.complete_quest(GameState.selected_character_id)  # won: leaving through the pause menu must not lose it
 	var scroll := StoryScroll.new(func() -> String: return Localization.t(key), "scroll.return", voice)
 	scroll.dismissed.connect(func() -> void:
 		scroll.queue_free()
 		game.queue_free()
-		GameState.complete_quest(GameState.selected_character_id)
 		_return_from_quest())
 	add_child(scroll)
 
@@ -646,7 +647,7 @@ func _add_sparkles() -> void:
 func _on_background_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_fx.try_pulse(event.position)
-	if _scene_only and event is InputEventMouseButton and event.pressed:
+	if _scene_only and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_leave_conversation()
 
 

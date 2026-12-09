@@ -33,7 +33,8 @@ func _init(text_for: Callable, hint_key: String = "scroll.hint", voice_paths: Ar
 	_voice_speed = voice_speed
 
 
-func _unhandled_input(event: InputEvent) -> void:
+## _input, not _unhandled_input: a focused button underneath (a map tag) would otherwise take the Enter first.
+func _input(event: InputEvent) -> void:
 	if KeyboardFocus.is_confirm(event) or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_dismiss()
@@ -105,6 +106,8 @@ func _apply_language() -> void:
 
 
 func _dismiss() -> void:
+	if _closed:
+		return  # Enter and a click in the same frame
 	_closed = true
 	if not _voice_paths.is_empty():
 		Audio.stop_narration()

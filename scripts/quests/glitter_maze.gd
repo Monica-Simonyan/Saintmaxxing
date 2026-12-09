@@ -258,6 +258,8 @@ func _process(delta: float) -> void:
 		return
 
 	_move_unicorn(delta)
+	if _over:
+		return  # that move ate the last dot and won the level
 	_update_scare(delta)
 	if _fruit_tile != NO_TILE:
 		_fruit_left -= delta

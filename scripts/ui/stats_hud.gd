@@ -159,8 +159,9 @@ func _place_tour_hint() -> void:
 	_tour_hint.position = Vector2(tip.get_center().x - _tour_hint.size.x * 0.5, tip.end.y + TOOLTIP_MARGIN)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if _touring and KeyboardFocus.is_confirm(event):
+## _input, not _unhandled_input: a focused button underneath (a map tag) would otherwise take the Enter first.
+func _input(event: InputEvent) -> void:
+	if _touring and not get_tree().paused and KeyboardFocus.is_confirm(event):
 		get_viewport().set_input_as_handled()
 		_tour_advanced.emit()
 

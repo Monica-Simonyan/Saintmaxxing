@@ -92,7 +92,10 @@ func _input(event: InputEvent) -> void:
 		_advance()
 	elif KeyboardFocus.is_confirm(event) and not continue_button.has_focus():
 		get_viewport().set_input_as_handled()
-		_advance()
+		if _finished:
+			_on_continue()
+		else:
+			_advance()
 
 
 ## Skips the typing line, or brings in the next one.
@@ -189,4 +192,5 @@ func _finish_monologue() -> void:
 
 
 func _on_continue() -> void:
+	Audio.stop_narration()
 	SceneTransition.change_scene(GameState.MAP_SCENE)

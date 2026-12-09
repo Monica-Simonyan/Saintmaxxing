@@ -34,6 +34,7 @@ signal view_changed
 signal coins_changed(coins: int)
 
 const SAVE_PATH: String = "user://save.cfg"
+const SAVE_VERSION: int = 1  # bump when the saved layout changes, and migrate in load_game
 const STAT_MAX: int = 100
 const STAT_START: int = 50
 
@@ -110,12 +111,16 @@ func save_game() -> void:
 	save.set_value("progress", "maiden_outfit", maiden_outfit)
 	save.set_value("progress", "coins", coins)
 	save.set_value("progress", "map_intro_shown", map_intro_shown)
-	if save.save(SAVE_PATH) != OK:
+	save.set_value("progress", "version", SAVE_VERSION)
+	# Written beside the real file first, so a crash mid-write cannot corrupt the existing save.
+	var temp_path: String = SAVE_PATH + ".tmp"
+	if save.save(temp_path) != OK or DirAccess.rename_absolute(ProjectSettings.globalize_path(temp_path), ProjectSettings.globalize_path(SAVE_PATH)) != OK:
 		push_warning("GameState: could not write the save file.")
 
 
+## True only for a save file that can be read, so a corrupt one never offers Continue.
 func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+	return FileAccess.file_exists(SAVE_PATH) and ConfigFile.new().load(SAVE_PATH) == OK
 
 
 ## Restores the saved progress; returns false (leaving a fresh game) if there is no usable save.
@@ -127,14 +132,14 @@ func load_game() -> bool:
 	var saved_stats: Variant = save.get_value("progress", "stats", {})
 	if saved_stats is Dictionary:
 		for stat_id in stats:
-			stats[stat_id] = clampi(int(saved_stats.get(stat_id, STAT_START)), 0, STAT_MAX)
+			stats[stat_id] = clampi(_saved_int(saved_stats.get(stat_id, STAT_START), STAT_START), 0, STAT_MAX)
 	completed_conversations = _saved_dictionary(save, "completed_conversations")
 	conversation_outcomes = _saved_dictionary(save, "conversation_outcomes")
 	revealed_outcomes = _saved_dictionary(save, "revealed_outcomes")
 	completed_quests = _saved_dictionary(save, "completed_quests")
 	quest_levels = _saved_dictionary(save, "quest_levels")
 	maiden_outfit = str(save.get_value("progress", "maiden_outfit", ""))
-	coins = int(save.get_value("progress", "coins", 0))
+	coins = maxi(_saved_int(save.get_value("progress", "coins", 0), 0), 0)
 	map_intro_shown = bool(save.get_value("progress", "map_intro_shown", false))
 	for stat_id in stats:
 		stat_changed.emit(stat_id, stats[stat_id], 0)
@@ -145,6 +150,11 @@ func load_game() -> bool:
 func clear_save() -> void:
 	if has_save():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+
+
+## A saved number, or `fallback` when a hand-edited file holds something else.
+func _saved_int(value: Variant, fallback: int) -> int:
+	return int(value) if value is int or value is float else fallback
 
 
 func _saved_dictionary(save: ConfigFile, key: String) -> Dictionary:

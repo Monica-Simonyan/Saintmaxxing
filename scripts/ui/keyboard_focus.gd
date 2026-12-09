@@ -5,6 +5,7 @@ class_name KeyboardFocus
 const RING_COLOR: Color = Color(1.0, 0.82, 0.25)
 const RING_WIDTH: int = 3
 const RING_MARGIN: int = 3
+const IGNORED_KEYS: Array[Key] = [KEY_ESCAPE, KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]  # Esc pauses; modifiers are held for shortcuts
 const NAVIGATION_ACTIONS: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_focus_next"]
 
 
@@ -23,14 +24,23 @@ static func ring_style(radius: int) -> StyleBoxFlat:
 ## `on_activate` when Enter or Space is pressed on it.
 static func make_activatable(control: Control, on_activate: Callable, radius: int = 10) -> void:
 	control.focus_mode = Control.FOCUS_ALL
-	var ring := Panel.new()
-	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ring.add_theme_stylebox_override("panel", ring_style(radius))
-	ring.visible = false
-	control.add_child(ring)
-	control.focus_entered.connect(ring.show)
-	control.focus_exited.connect(ring.hide)
+	if control is Container:
+		# A container would lay a ring child out as one more item, so the ring is drawn by the control itself.
+		var style := ring_style(radius)
+		control.draw.connect(func() -> void:
+			if control.has_focus():
+				control.draw_style_box(style, Rect2(Vector2.ZERO, control.size)))
+		control.focus_entered.connect(control.queue_redraw)
+		control.focus_exited.connect(control.queue_redraw)
+	else:
+		var ring := Panel.new()
+		ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ring.add_theme_stylebox_override("panel", ring_style(radius))
+		ring.visible = false
+		control.add_child(ring)
+		control.focus_entered.connect(ring.show)
+		control.focus_exited.connect(ring.hide)
 	control.gui_input.connect(func(event: InputEvent) -> void:
 		if is_confirm(event):
 			control.accept_event()
@@ -46,7 +56,7 @@ static func is_confirm(event: InputEvent) -> bool:
 static func is_any_press(event: InputEvent) -> bool:
 	var key := event as InputEventKey
 	if key != null:
-		return key.pressed and not key.echo and key.physical_keycode != KEY_ESCAPE
+		return key.pressed and not key.echo and key.physical_keycode not in IGNORED_KEYS
 	var click := event as InputEventMouseButton
 	return click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT
 

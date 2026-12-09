@@ -134,7 +134,7 @@ func _drop_coin(_at: Vector2, _data: Variant) -> void:
 ## The coins are handed over for good. Only a purse that caught every coin of the priest's
 ## quest, without a miss, soothes her.
 func _give_coins() -> void:
-	if not _drop_zone.visible:
+	if not _drop_zone.visible or _finish != null:
 		return  # she is not asking for money (the keyboard can offer it at any time)
 	var soothed: bool = GameState.coins >= CoinCatchQuest.TOTAL_COINS
 	GameState.set_coins(0)
