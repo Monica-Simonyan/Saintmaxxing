@@ -111,7 +111,7 @@ func _build_ui(data: Dictionary) -> void:
 	if data.get("sparkles", false):
 		add_child(SpiralSparkles.new())
 	if data.get("hearts", false):
-		add_child(FloatingHearts.new())
+		add_child(FloatingHearts.new(size))
 
 	# Optional transparent layers stacked over the background during the conversation.
 	for layer_path in data.get("start_layers", []):

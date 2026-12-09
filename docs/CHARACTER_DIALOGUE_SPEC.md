@@ -35,7 +35,7 @@ Follow this for every new character so they all behave and look alike.
 	"bubble_texture": "res://assets/characters/priest/priest_bubble.png",  # optional: own cloud art; default is GameState.SPEECH_BUBBLE_TEXTURE
 	"expression_layer": "res://assets/characters/priest/priest.png",  # optional: start layer whose art nodes may swap via a node "expression" path (reverts on nodes without one)
 	"sparkles": true,  # optional: yellow motes spiral across the scene behind the characters (the priest)
-	"hearts": true,  # optional: a few tiny glowing hearts drift up like dust (Rose)
+	"hearts": true,  # optional: tiny hearts drift slowly in every direction over the whole screen, like the gold dust (Rose)
 	"outcome_overlays": {"converted": "res://assets/map/church_good.png", "spared": "res://assets/map/church_bad.png"},  # optional: full-map art painted once the conversation ends
 	"bubble_rect": Rect2(270, 20, 480, 190),   # optional: NPC cloud position
 	"choices_rect": Rect2(770, 40, 360, 270),  # optional: choices cloud position
