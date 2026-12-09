@@ -7,3 +7,7 @@
 .idea
 build/
 dist/
+
+# Specs stay local
+docs/CHARACTER_DIALOGUE_SPEC.md
+docs/PRODUCT_AND_ENGINEERING_SPEC.md
