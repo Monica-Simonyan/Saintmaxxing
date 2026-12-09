@@ -1,6 +1,7 @@
 extends Control
 
 const LINE_COUNT: int = 5  # keys monologue.line-1 .. monologue.line-N
+const VOICE_PATH: String = "res://assets/audio/narration/%s/unicorn/line_%d.ogg"  # language, line number
 
 const TYPE_SPEED: float = 0.03   # seconds per character
 const DRIFT_SECONDS: float = 1.2
@@ -121,6 +122,7 @@ func _show_next_line() -> void:
 	tween.tween_property(bubble, "modulate:a", 1.0, LINE_FADE_IN)
 	await tween.finished
 
+	Audio.play_narration(VOICE_PATH % [Localization.language, line_number])
 	await _type_text(bubble, line_number)
 	_busy = false
 

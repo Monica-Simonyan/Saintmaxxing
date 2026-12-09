@@ -162,6 +162,10 @@ func _apply_language() -> void:
 ## Unrolls a scroll with the text text_for returns; dismissing it runs on_dismiss.
 func _show_scroll(text_for: Callable, on_dismiss: Callable = Callable(), voice_paths: Array[String] = [], voice_speed: float = 1.0) -> void:
 	var scroll := StoryScroll.new(text_for, "scroll.hint", voice_paths, voice_speed)
+	StatsHud.set_forced_hidden(true)  # the bar sits above the whole scene, so it would overlap the scroll
+	var show_stats := func() -> void: StatsHud.set_forced_hidden(false)
+	scroll.dismissed.connect(show_stats)  # first, so a tour started by on_dismiss finds the bar
+	scroll.tree_exited.connect(show_stats)  # the map can close under an open scroll
 	if on_dismiss.is_valid():
 		scroll.dismissed.connect(on_dismiss)
 	add_child(scroll)

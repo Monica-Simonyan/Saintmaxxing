@@ -5,8 +5,8 @@ signal narration_finished
 
 const MUSIC: AudioStream = preload("res://assets/audio/exploration.ogg")
 const CLICK: AudioStream = preload("res://assets/audio/menu_click.wav")
-const STAT_UP: AudioStream = preload("res://assets/audio/magical_1.ogg")
-const STAT_DOWN: AudioStream = preload("res://assets/audio/magical_4.ogg")
+const STAT_UP: AudioStream = preload("res://assets/audio/stat_up.ogg")
+const STAT_DOWN: AudioStream = preload("res://assets/audio/stat_down.ogg")
 
 const MUSIC_BUS: StringName = &"Music"
 const NARRATION_DUCK_DB: float = -10.0  # how far the music sinks under the narrator

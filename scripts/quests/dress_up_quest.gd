@@ -31,6 +31,7 @@ const UNDRESSED_CLIP: String = "undressed"
 const HMM_SOUND: AudioStream = preload("res://assets/audio/rose_hmm.mp3")
 const HMM_START: float = 6.0  # seconds into rose_hmm.mp3 where her "hmm" begins: adjust these two to taste
 const HMM_END: float = 9.0
+const NAKED_OUTFIT: String = "naked"  # the background maiden's set when the coins won her over
 const COIN_HINT_TEXT: String = "harlot.coin-hint"
 const COIN_ACCEPTED_TEXT: String = "harlot.coin-accepted"
 const COIN_TOO_FEW_TEXT: String = "harlot.coin-too-few"
@@ -85,6 +86,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	super()
 	Audio.stop_narration()
 
 
@@ -134,7 +136,7 @@ func _drop_coin(_at: Vector2, _data: Variant) -> void:
 func _give_coins() -> void:
 	if not _drop_zone.visible:
 		return  # she is not asking for money (the keyboard can offer it at any time)
-	var soothed: bool = GameState.coins >= CoinCatch.TOTAL_COINS
+	var soothed: bool = GameState.coins >= CoinCatchQuest.TOTAL_COINS
 	GameState.set_coins(0)
 	if not soothed:
 		_update_wish_text()
@@ -265,7 +267,10 @@ func _make_item_button(item: Dictionary) -> Button:
 
 
 func _on_finish() -> void:
-	if _worn.get(&"top") == _wish.top and _worn.get(&"bottom") == _wish.bottom:
+	if _bared:
+		GameState.maiden_outfit = NAKED_OUTFIT  # the background shows her bare
+		_offer_finish([_continue_option(), _replay_option()])
+	elif _worn.get(&"top") == _wish.top and _worn.get(&"bottom") == _wish.bottom:
 		GameState.maiden_outfit = _wish.outfit  # the background shows her in it
 		_offer_finish([_continue_option(), _replay_option()])
 	else:

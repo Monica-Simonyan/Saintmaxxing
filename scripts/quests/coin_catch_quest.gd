@@ -1,4 +1,4 @@
-class_name CoinCatch
+class_name CoinCatchQuest
 extends QuestOverlay
 
 ## Hint mini-game laid over a dialogue: after a click-to-start screen, coins fall from random spots and a sack, moved with

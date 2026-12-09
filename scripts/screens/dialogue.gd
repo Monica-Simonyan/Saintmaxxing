@@ -400,7 +400,7 @@ func _show_quest_intro() -> void:
 func _create_quest_game(kind: String) -> QuestOverlay:
 	match kind:
 		"coins":
-			return CoinCatch.new()
+			return CoinCatchQuest.new()
 		"cards":
 			return CardMatchingQuest.new()
 		"dress":

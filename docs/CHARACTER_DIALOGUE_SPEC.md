@@ -117,6 +117,11 @@ dialogue come from the character data. Used by every character (Rose, priest, wi
 - An `outcome_overlays` image is a transparent 1920x1080 PNG; the map draws it over the background once the conversation ends. Pick `converted`/`spared` by what the art shows (the vampire's `converted` is the bad ending).
 - No stat numbers outside a character's `effects`.
 
+## 6b. Voice and carried state
+
+- Voice clips: `assets/audio/narration/<lang>/<character_id>/<clip>.ogg`, where `<clip>` is the suffix of the node's text key (`harlot.n19` -> `n19`), plus `quest_intro` and `quest_scroll`. A missing file stays silent. Convert source audio with ffmpeg (trim silence at both ends) to wav, then `oggenc -q 5`. English is fully voiced for all four characters; Russian has no clips.
+- Rose's quest (`dress`) reads and spends `GameState.coins`, earned in the priest's coin-catch quest and shown in the top-right `CoinPurse`: a full purse (45, no misses) dropped on her makes her bare with gold dust and lets the player press Finish for the `naked` outfit; a smaller purse only triggers "You are too broke to see my twin sisters". Coins are always spent.
+
 ## 7. Checklist for a new character
 
 1. Read the chart: list nodes, edges, endings; mark which endings convert.

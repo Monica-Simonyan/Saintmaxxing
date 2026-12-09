@@ -51,7 +51,7 @@ func _ready() -> void:
 	scroll.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	scroll.stretch_mode = TextureRect.STRETCH_SCALE
 	scroll.custom_minimum_size = Vector2(SCROLL_HEIGHT * SCROLL_TEXTURE.get_width() / SCROLL_TEXTURE.get_height(), SCROLL_HEIGHT)
-	scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE  # a click on the parchment reaches the backdrop and closes it too
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE

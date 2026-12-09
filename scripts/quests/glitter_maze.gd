@@ -817,4 +817,5 @@ func _save_best() -> void:
 
 
 func _exit_tree() -> void:
+	super()
 	_save_best()
