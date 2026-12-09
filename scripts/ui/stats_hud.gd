@@ -2,7 +2,7 @@ extends CanvasLayer
 ## Top-centre stats bar: an icon with its score below, and a tooltip below on hover (Autoload: StatsHud).
 
 const BAR_SCALE: float = 0.6  # the whole bar, plate and contents, relative to the plate picture
-const ICON_SIZE: float = 30.0 * BAR_SCALE
+const ICON_SIZE: float = 48.0 * BAR_SCALE
 const ROW_TOP: float = 4.0
 const PLATE_TEXTURE: Texture2D = preload("res://assets/ui/stats_plate.png")
 const PLATE_BOTTOM_GAP: float = 14.0 * BAR_SCALE  # from the score labels to the plate's inner bottom edge
